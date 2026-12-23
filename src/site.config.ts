@@ -15,8 +15,9 @@ export const SITE_SETTINGS = {
 };
 
 export const header = [
+  { name: "Start here", url: "/#training" },
   {
-    name: "Blog",
+    name: "Flight guides",
     url: "/blog",
   },
   {
@@ -30,7 +31,7 @@ export const footer = [
     title: "Content",
     links: [
       {
-        name: "Blog",
+        name: "Flight guides",
         url: "/blog",
       },
       {
@@ -56,7 +57,7 @@ export const footer = [
       },
       {
         name: "Sitemap",
-        url: "/sitemap-index.xml",
+        url: "/sitemap.xml",
       },
       {
         name: "LLMs",

@@ -13,6 +13,8 @@ import SearchModal from "../components/layouts/SearchModal.astro";
 
 interface Props {
     title: string;
+    schema?: Record<string, unknown>[];
+    article?: boolean;
     description?: string;
     ogImage?: string;
     alternateLinks?: Array<{ type: string; href: string; title?: string }>;
@@ -23,11 +25,21 @@ const {
     description = SITE_SETTINGS.description,
     ogImage = SITE_SETTINGS.ogImages,
     alternateLinks,
+    schema = [],
+    article = false,
 } = Astro.props;
-const canonicalURL = new URL(Astro.url.pathname, Astro.site);
+const canonicalURL = new URL(Astro.url.pathname.replace(/\/$/, "") || "/", Astro.site);
+const site = Astro.site!.href;
+const publisher = { "@type": "Organization", "@id": site + "#publisher", name: SITE_SETTINGS.title, url: site };
+const graph = [
+    publisher,
+    { "@type": "WebSite", "@id": site + "#website", url: site, name: SITE_SETTINGS.title,
+      inLanguage: "en-AU", publisher: { "@id": publisher["@id"] } },
+    ...schema,
+];
 ---
 
-<html lang="en" class="scroll-smooth">
+<html lang="en-AU" class="scroll-smooth">
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -39,18 +51,21 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site);
         <Font cssVariable="--font-jet-brains-mono" />
 
         <title>{title}</title>
+        <script type="application/ld+json" is:inline set:html={JSON.stringify({
+            "@context": "https://schema.org", "@graph": graph,
+        }).replace(/</g, "\\u003c")} />
         <meta name="description" content={description} />
         <link rel="canonical" href={canonicalURL} />
 
         <meta property="og:title" content={title} />
         <meta property="og:description" content={description} />
-        <meta property="og:type" content="website" />
+        <meta property="og:type" content={article ? "article" : "website"} />
         <meta property="og:url" content={canonicalURL} />
         {
             ogImage && (
                 <meta
                     property="og:image"
-                    content={new URL(ogImage, Astro.url)}
+                    content={new URL(ogImage, Astro.site)}
                 />
             )
         }
@@ -62,17 +77,17 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site);
             ogImage && (
                 <meta
                     name="twitter:image"
-                    content={new URL(ogImage, Astro.url)}
+                    content={new URL(ogImage, Astro.site)}
                 />
             )
         }
 
-        <link rel="sitemap" href="sitemap-index.xml" />
+        <link rel="sitemap" href="/sitemap.xml" />
         <link
             rel="alternate"
             type="application/rss+xml"
             title="RSS"
-            href="rss.xml"
+            href="/rss.xml"
         />
         {alternateLinks?.map((link) => (
             <link rel="alternate" type={link.type} href={link.href} title={link.title} />

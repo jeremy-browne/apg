@@ -1,6 +1,9 @@
 ---
 import { getEmDashCollection } from "emdash";
 import { PortableText } from "emdash/ui";
+import { getCollection } from "astro:content";
+import { trainingStages } from "../utils/training";
+import { mediaUrl } from "../utils/media";
 import PostMeta from "../components/content/PostMeta.astro";
 import PostNavigation from "../components/content/PostNavigation.astro";
 import Prose from "../components/content/Prose.astro";
@@ -20,12 +23,46 @@ const { entries: allPosts } = await getEmDashCollection("posts", {
     status: "published",
     orderBy: { published_at: "desc" },
 });
+const profiles = new Set((await getCollection("authors")).map(a => a.id));
+const image = mediaUrl(entry.data.featured_image);
+const absolute = (path: string) => new URL(path, Astro.site).href;
+const articleUrl = absolute("/blog/" + slug);
+const schema = [
+    {
+        "@type": "BlogPosting",
+        mainEntityOfPage: articleUrl,
+        headline: entry.data.title,
+        description: entry.data.excerpt,
+        image: image && absolute(image),
+        datePublished: entry.data.publishedAt,
+        dateModified: entry.data.updatedAt,
+        publisher: { "@id": absolute("/#publisher") },
+        author: entry.data.bylines?.map(({ byline }) => ({
+            "@type": "Person", name: byline.displayName,
+            url: profiles.has(byline.slug) ? absolute("/authors/" + byline.slug) : undefined,
+        })),
+    },
+    {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+            { name: "Home", item: absolute("/") },
+            { name: "Flight guides", item: absolute("/blog") },
+            { name: entry.data.title, item: articleUrl },
+        ].map((item, i) => ({ "@type": "ListItem", position: i + 1, ...item })),
+    },
+];
+const stage = trainingStages.find(s => s.links.some(([id]) => id === slug));
+const related = allPosts.filter(post => {
+    const id = post.data.slug ?? post.id;
+    return id !== slug && stage?.links.some(([key]) => key === id);
+});
 const postIndex = allPosts.findIndex((e) => e.data.slug === slug || e.id === entry.id);
 const prevPost = allPosts[postIndex + 1] ? { ...allPosts[postIndex + 1], meta: { readingTimeText: "" } } : undefined;
 const nextPost = allPosts[postIndex - 1] ? { ...allPosts[postIndex - 1], meta: { readingTimeText: "" } } : undefined;
 ---
 
 <BaseLayout
+    article {schema} ogImage={image}
     title={entry.data.title}
     description={entry.data.excerpt}
     alternateLinks={[{ type: "text/markdown", href: `/blog/${slug}.md`, title: `${entry.data.title} (Markdown)` }]}
@@ -38,6 +75,10 @@ const nextPost = allPosts[postIndex - 1] ? { ...allPosts[postIndex - 1], meta: {
             <!-- Main article -->
             <article class="min-w-0 flex-1 py-12">
                 <div>
+                    <nav aria-label="Breadcrumb" class="mb-5 text-sm text-slate-600 dark:text-slate-300">
+                        <a class="hover:underline" href="/">Home</a> / <a class="hover:underline" href="/blog">Flight guides</a> /
+                        <span aria-current="page">{entry.data.title}</span>
+                    </nav>
                     <PostMeta {entry} />
                     <Prose>
                         {entry.data.content && (
@@ -73,7 +114,15 @@ const nextPost = allPosts[postIndex - 1] ? { ...allPosts[postIndex - 1], meta: {
                 </div>
 
                 <!-- Post Navigation -->
-                <PostNavigation {prevPost} {nextPost} />
+                {related.length ? (
+                    <nav aria-label="Related guides" class="mt-10 border-t border-slate-300 pt-6">
+                        <h2 class="mb-4 text-2xl font-bold">Related flight guides</h2>
+                        {related.map(({data, id}) => (
+                            <a class="block py-2 text-blue-700 hover:underline dark:text-sky-300"
+                               href={"/blog/" + (data.slug ?? id)}>{data.title}</a>
+                        ))}
+                    </nav>
+                ) : <PostNavigation {prevPost} {nextPost} />}
             </article>
 
         </div>

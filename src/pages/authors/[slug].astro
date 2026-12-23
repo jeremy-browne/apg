@@ -27,7 +27,9 @@ const posts = allPosts
 ---
 
 <BaseLayout
-    title={author.data.name}
+    title={author.data.name + " | Aussie Pilot Guide"}
+    schema={[{ "@type": "Person", name: author.data.name, jobTitle: author.data.role,
+        url: new URL("/authors/" + slug, Astro.site).href }]}
     description={`Articles by ${author.data.name}`}
 >
     <Container class="py-12">

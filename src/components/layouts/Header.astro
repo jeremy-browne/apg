@@ -12,9 +12,13 @@ import { Icon } from "astro-icon/components";
         <div class="flex h-16 items-center justify-between">
             <!-- Logo -->
             <div class="shrink-0">
-                <Link variant="plain" href="/" class="text-xl font-bold"
-                    >Aussie Pilot Guide</Link
-                >
+                <Link variant="plain" href="/" class="inline-flex items-center gap-2 text-base font-extrabold tracking-tight text-[#102b46] sm:text-xl dark:text-white">
+                    <svg aria-hidden="true" class="hidden min-[370px]:block" width="36" height="32" viewBox="0 0 36 32">
+                        <path fill="#ef8125" d="M1 15 33 2 21 30 17 19 29 6 13 17Z"/>
+                        <path fill="currentColor" d="M1 19h13l2 4H5zm6 7h10l2 4h-8z"/>
+                    </svg>
+                    Aussie Pilot Guide
+                </Link>
             </div>
 
             <!-- Desktop nav links -->
@@ -29,7 +33,7 @@ import { Icon } from "astro-icon/components";
             </div>
 
             <!-- Right controls -->
-            <div class="flex items-center gap-x-3 lg:gap-x-6">
+            <div class="flex items-center sm:gap-x-3 lg:gap-x-6">
                 <a
                     href="/search"
                     class="flex items-center rounded-lg p-2 transition-transform duration-250 ease-out active:scale-95 sm:bg-neutral-200 dark:sm:bg-neutral-600"
@@ -100,6 +104,8 @@ import { Icon } from "astro-icon/components";
             mobileMenuButton.setAttribute("aria-expanded", "false");
             document.dispatchEvent(new CustomEvent("hide-overlay"));
         };
+
+        mobileMenu.querySelectorAll("a").forEach(link => link.addEventListener("click", closeMenu));
 
         const toggleMenu = () => {
             const currentState = mobileMenu.dataset.state;

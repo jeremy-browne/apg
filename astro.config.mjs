@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { defineConfig, fontProviders } from "astro/config";
 import cloudflare from "@astrojs/cloudflare";
 import { d1, r2 } from "@emdash-cms/cloudflare";
-import sitemap from "@astrojs/sitemap";
 import tailwindcss from "@tailwindcss/vite";
 import icon from "astro-icon";
 import expressiveCode from "astro-expressive-code";
@@ -97,7 +96,6 @@ export default defineConfig({
           },
         ],
       }),
-      sitemap(),
       icon(),
       expressiveCode({
         plugins: [pluginLineNumbers()],

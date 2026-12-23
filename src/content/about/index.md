@@ -1,6 +1,6 @@
 ---
-title: "About"
-description: "About Aussie Pilot Guide — a student pilot's blog covering Australian pilot training."
+title: "About Aussie Pilot Guide"
+description: "Meet Jeremy Browne, the Australian flight instructor behind Aussie Pilot Guide, and learn how his guides help student pilots."
 ---
 
 Aussie Pilot Guide is a home for anyone who loves flying in Australia.
@@ -9,7 +9,7 @@ Whether you're researching your first trial flight, grinding through your PPL th
 
 I cover everything from flight training tips and exam prep to cross-country planning, weather, GA flying culture, and what it actually takes to build a career in Australian aviation.
 
-# About me
+## About me
 
 I'm Jeremy, a commercial pilot and flight instructor based in Victoria's Yarra Valley. I came to aviation after careers in the military and the tech industry, so I know what it's like to chase this dream from a non-traditional starting point.
 

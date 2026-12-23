@@ -27,7 +27,24 @@ export const onRequest = defineMiddleware(async (context, next) => {
     return context.redirect(target.toString(), 301);
   }
 
-  const response = await next();
+  const path = context.url.pathname;
+  if (path === "/sitemap-index.xml" || path === "/sitemap-0.xml") {
+    return context.redirect("/sitemap.xml", 301);
+  }
+
+  let response = await next();
+  // Keep EmDash's dynamic post sitemaps, pagination and crawler preferences.
+  if (response.ok && (path === "/sitemap.xml" || path === "/robots.txt")) {
+    const body = await response.text();
+    const pages = new URL("/pages.xml", context.site).href;
+    const content = path === "/sitemap.xml"
+      ? body.replace("</sitemapindex>", `  <sitemap><loc>${pages}</loc></sitemap>\n</sitemapindex>`)
+      : body.replace("# Disallow admin and API routes", "Allow: /_emdash/api/media/file/");
+    const headers = new Headers(response.headers);
+    headers.delete("Content-Length");
+    headers.delete("ETag");
+    response = new Response(content, { headers, status: response.status });
+  }
 
   // Apply security headers to public responses only. The emdash admin/API
   // (/_emdash/*) manages its own framing/CSP and uses WebAuthn — applying
@@ -37,6 +54,9 @@ export const onRequest = defineMiddleware(async (context, next) => {
     for (const [key, value] of Object.entries(SECURITY_HEADERS)) {
       if (!response.headers.has(key)) response.headers.set(key, value);
     }
+  }
+  if (path === "/search" || path === "/search/" || (path.startsWith("/blog/") && path.endsWith(".md"))) {
+    response.headers.set("X-Robots-Tag", "noindex, follow");
   }
   return response;
 });

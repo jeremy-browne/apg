@@ -1,54 +1,116 @@
 ---
 import { getEmDashCollection } from "emdash";
-import Container from "../components/layouts/Container.astro";
-import ContentGrid from "../components/layouts/sections/ContentGrid.astro";
-import FeaturedContent from "../components/layouts/sections/FeaturedContent.astro";
-import EmptyState from "../components/ui/EmptyState.astro";
+import { Icon } from "astro-icon/components";
 import BaseLayout from "../layouts/BaseLayout.astro";
+import Card from "../components/content/Card.astro";
+import { start, trainingStages } from "../utils/training";
 import { attachMeta } from "../utils/meta";
 
-const { entries: allPosts } = await getEmDashCollection("posts", {
+const { entries } = await getEmDashCollection("posts", {
     status: "published",
     orderBy: { published_at: "desc" },
 });
-
-const latestPosts = allPosts.slice(0, 3).map((post) => attachMeta(post));
-
-const featured = allPosts
-    .filter((item) => item.data.featured !== undefined && item.data.featured !== null)
-    .sort((a, b) => Number(a.data.featured ?? 99) - Number(b.data.featured ?? 99));
-
-const hasContent = featured.length > 0 || latestPosts.length > 0;
+const latest = entries.slice(0, 3).map(attachMeta);
+const bySlug = new Map(entries.map(p => [p.data.slug ?? p.id, p]));
+const photo = "/images/blog/20260511_171912.webp";
+const stages = trainingStages.map(stage => ({ ...stage, links: stage.links.filter(([slug]) => bySlug.has(slug)) }))
+ .filter(stage => stage.links.length);
+const featured = entries.filter(p => p.data.featured != null && !latest.some(item => item.id === p.id))
+    .sort((a,b) => Number(a.data.featured) - Number(b.data.featured)).slice(0, 3);
 ---
 
 <BaseLayout
-    title="Home"
-    description="A student pilot's blog covering Australian aviation — training flights, theory, exams, and more."
+    title="Aussie Pilot Guide – Learn to Fly in Australia"
+    description="Learn how to become a pilot in Australia. Compare licences, choose a flight school and prepare for your first solo with practical guides from a flight instructor."
+    ogImage={photo}
 >
-    <Container class="space-y-24 py-12">
-        {
-            hasContent ? (
-                <>
-                    {featured.length > 0 && (
-                        <FeaturedContent items={featured} />
-                    )}
+    <div class="text-[#102b46] dark:text-slate-50">
+        <section class="hero relative isolate overflow-hidden bg-[#102b46] text-white">
+            <img src={photo} alt="" fetchpriority="high" class="absolute inset-0 -z-20 size-full object-cover object-[60%_45%]" />
+            <div class="wrap py-14 sm:py-20 lg:py-24">
+                <h1 class="max-w-[13ch] text-[clamp(2.8rem,5.4vw,5.3rem)] leading-[1.02] font-extrabold tracking-[-0.055em]">
+                    Learn to fly<br />in Australia
+                </h1>
+                <p class="mt-6 max-w-[39ch] text-lg leading-relaxed text-slate-100 sm:text-xl">
+                    A flight instructor’s practical guide to choosing a school, preparing for lessons and flying solo.
+                </p>
+                <a href={bySlug.has(start) ? "/blog/" + start : "#training"}
+                   class="mt-8 inline-flex items-center gap-4 rounded-lg bg-[#ffab56] px-6 py-4 font-bold text-[#09243d] hover:bg-[#ffc183]">
+                    {bySlug.has(start) ? "How to become a pilot" : "Explore flight training"}
+                    <Icon name="lucide:arrow-right" class="size-5" />
+                </a>
+            </div>
+        </section>
 
-                    {latestPosts.length > 0 && (
-                        <ContentGrid
-                            title="Latest Posts"
-                            href="/blog"
-                            viewAllText="View all posts →"
-                            items={latestPosts}
-                        />
-                    )}
+        <section id="training" class="scroll-mt-16 bg-[#edf5fa] dark:bg-[#10283c]">
+            <div class="wrap py-10 sm:py-14">
+                <h2>Where are you in your training?</h2>
+                {stages.length ? (
+                    <div class="mt-8 grid gap-6 lg:gap-8 md:grid-cols-3">
+                        {stages.map(stage => (
+                            <section class="md:border-l md:border-slate-300 md:pl-4 lg:pl-8 md:first:border-0 md:first:pl-0 dark:border-slate-600">
+                                <h3 class="mb-3 flex items-center gap-3 text-xl font-bold tracking-tight">
+                                    <Icon name={stage.icon} class="size-7 text-[#1769aa] dark:text-sky-300" />
+                                    {stage.title}
+                                </h3>
+                                {stage.links.map(([slug, label]) => (
+                                    <a class="guide" href={"/blog/" + slug}>{label}<Icon name="lucide:chevron-right" class="size-4" /></a>
+                                ))}
+                            </section>
+                        ))}
+                    </div>
+                ) : <a class="guide mt-4" href="/blog">Browse all flight guides</a>}
+            </div>
+        </section>
 
-                </>
-            ) : (
-                <EmptyState
-                    title="Nothing here yet..."
-                    message="Check back soon for new items!"
-                />
-            )
-        }
-    </Container>
+        <div class="wrap">
+            {latest.length > 0 && (
+                <section class="py-12 sm:py-16">
+                    <div class="mb-8 flex flex-wrap items-center justify-between gap-3">
+                        <h2>Latest guides</h2>
+                        <a href="/blog" class="guide">All flight guides <Icon name="lucide:arrow-right" class="size-5" /></a>
+                    </div>
+                    <div class="grid gap-8 md:grid-cols-3">
+                        {latest.map(entry => <Card {entry} />)}
+                    </div>
+                </section>
+            )}
+            {featured.length > 0 && (
+                <section class="border-t border-slate-300 py-10 dark:border-slate-700">
+                    <h2 class="mb-4">Instructor’s picks</h2>
+                    {featured.map(({data, id}) => (
+                        <a href={"/blog/" + (data.slug ?? id)} class="guide">
+                            {data.title} <Icon name="lucide:arrow-right" class="size-5 shrink-0" />
+                        </a>
+                    ))}
+                </section>
+            )}
+            <section class="mb-14 mt-6 flex flex-wrap items-center justify-between gap-6 rounded-xl bg-[#102b46] p-8 text-white sm:p-12">
+                <div class="max-w-xl">
+                    <h2>Meet Jeremy Browne</h2>
+                    <p class="mt-4 leading-relaxed text-slate-200">I’m a commercial pilot and flight instructor in Victoria’s Yarra Valley. These guides grew out of questions my students ask in the cockpit.</p>
+                    <a href="/authors/jeremy-browne" class="mt-4 inline-block font-semibold text-sky-200 hover:underline">About me and my guides</a>
+                </div>
+                <a href="/newsletter" class="rounded-lg border border-sky-200 px-5 py-3 font-semibold hover:bg-white/10">Join the newsletter</a>
+            </section>
+        </div>
+    </div>
 </BaseLayout>
+
+<style>
+    .wrap { width: min(90%, 76rem); margin-inline: auto; }
+    .hero::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        background: linear-gradient(90deg, #061e36f5, #092642ce 30%, #102b4633 68%, transparent);
+    }
+    h2 { font-size: clamp(1.7rem, 2.6vw, 2.3rem); font-weight: 750; line-height: 1.15; letter-spacing: -.04em; }
+    .guide { display: flex; align-items: center; gap: .5rem; width: fit-content; min-height: 2.6rem; font-weight: 500; color: #115d99; }
+    .guide:hover { text-decoration: underline; text-underline-offset: 4px; }
+    :global(.dark) .guide { color: #98d9ff; }
+    @media (max-width: 1000px) {
+        .hero::before { background: linear-gradient(90deg, #061e36ed, #061e3680); }
+    }
+</style>
