@@ -63,7 +63,7 @@ const featured = entries.filter(p => p.data.featured != null && !latest.some(ite
             </div>
         </section>
 
-        <div class="wrap">
+        <div class="wrap [&>section:last-child]:pb-0">
             {latest.length > 0 && (
                 <section class="py-12 sm:py-16">
                     <div class="mb-8 flex flex-wrap items-center justify-between gap-3">
@@ -85,14 +85,6 @@ const featured = entries.filter(p => p.data.featured != null && !latest.some(ite
                     ))}
                 </section>
             )}
-            <section class="mb-14 mt-6 flex flex-wrap items-center justify-between gap-6 rounded-xl bg-[#102b46] p-8 text-white sm:p-12">
-                <div class="max-w-xl">
-                    <h2>Meet Jeremy Browne</h2>
-                    <p class="mt-4 leading-relaxed text-slate-200">I’m a commercial pilot and flight instructor in Victoria’s Yarra Valley. These guides grew out of questions my students ask in the cockpit.</p>
-                    <a href="/authors/jeremy-browne" class="mt-4 inline-block font-semibold text-sky-200 hover:underline">About me and my guides</a>
-                </div>
-                <a href="/newsletter" class="rounded-lg border border-sky-200 px-5 py-3 font-semibold hover:bg-white/10">Join the newsletter</a>
-            </section>
         </div>
     </div>
 </BaseLayout>

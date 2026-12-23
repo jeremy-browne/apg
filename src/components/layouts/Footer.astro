@@ -49,7 +49,9 @@ const currentYear = new Date().getFullYear();
                         {site.title}
                     </h2>
                     <p class="text-sm text-gray-700 dark:text-gray-300">
-                        {site.description}
+                        Flight training guides by{" "}
+                        <a href="/authors/jeremy-browne" class="font-medium underline underline-offset-2 hover:text-blue-700 dark:hover:text-sky-300">Jeremy Browne</a>,
+                        a commercial pilot and flight instructor in Victoria’s Yarra Valley.
                     </p>
 
                     <SocialLinks />
@@ -87,8 +89,7 @@ const currentYear = new Date().getFullYear();
                 class="flex flex-col items-center justify-between gap-4 sm:flex-row"
             >
                 <p class="text-sm">
-                    &copy; {currentYear}
-                    {site.title}. All rights reserved.
+                    &copy; {currentYear} {site.title}. All rights reserved.
                 </p>
                 <div class="flex space-x-6">
                     <Link
