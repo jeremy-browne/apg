@@ -1,7 +1,7 @@
 export const SITE_SETTINGS = {
   title: "Aussie Pilot Guide",
   description:
-    "The Australian flight training blog we wish we'd had as a student pilot. Honest takes on theory, lessons, exams, and life learning to fly.",
+    "Australian flight training guides for aspiring pilots and RPL, PPL and CPL students, covering licence pathways, practical flying and flight planning.",
   owner: "APG",
   ogImages: "",
   socials: [
@@ -15,7 +15,7 @@ export const SITE_SETTINGS = {
 };
 
 export const header = [
-  { name: "Start here", url: "/#training" },
+  { name: "Training topics", url: "/#training" },
   {
     name: "Flight guides",
     url: "/blog",

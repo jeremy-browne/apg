@@ -3,7 +3,7 @@ import { getEmDashCollection } from "emdash";
 import { Icon } from "astro-icon/components";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import Card from "../components/content/Card.astro";
-import { start, trainingStages } from "../utils/training";
+import { trainingStages } from "../utils/training";
 import { attachMeta } from "../utils/meta";
 
 const { entries } = await getEmDashCollection("posts", {
@@ -20,23 +20,23 @@ const featured = entries.filter(p => p.data.featured != null && !latest.some(ite
 ---
 
 <BaseLayout
-    title="Aussie Pilot Guide – Learn to Fly in Australia"
-    description="Learn how to become a pilot in Australia. Compare licences, choose a flight school and prepare for your first solo with practical guides from a flight instructor."
+    title="Flight Training in Australia | Aussie Pilot Guide"
+    description="Compare Australian pilot licences and explore practical guides to flying lessons, VFR weather and flight planning for RPL, PPL and CPL students."
     ogImage={photo}
 >
     <div class="text-[#102b46] dark:text-slate-50">
         <section class="hero relative isolate overflow-hidden bg-[#102b46] text-white">
             <img src={photo} alt="" fetchpriority="high" class="absolute inset-0 -z-20 size-full object-cover object-[60%_45%]" />
             <div class="wrap py-14 sm:py-20 lg:py-24">
-                <h1 class="max-w-[13ch] text-[clamp(2.8rem,5.4vw,5.3rem)] leading-[1.02] font-extrabold tracking-[-0.055em]">
-                    Learn to fly<br />in Australia
+                <h1 class="text-[clamp(2.25rem,10vw,3rem)] sm:text-[clamp(3rem,5.4vw,5rem)] leading-[1.02] font-extrabold tracking-[-0.055em]">
+                    Flight training<br />in Australia
                 </h1>
                 <p class="mt-6 max-w-[39ch] text-lg leading-relaxed text-slate-100 sm:text-xl">
-                    A flight instructor’s practical guide to choosing a school, preparing for lessons and flying solo.
+                    From your first lesson to your RPL, PPL or CPL, get practical advice on training, weather and flight planning from an Australian instructor.
                 </p>
-                <a href={bySlug.has(start) ? "/blog/" + start : "#training"}
+                <a href="#training"
                    class="mt-8 inline-flex items-center gap-4 rounded-lg bg-[#ffab56] px-6 py-4 font-bold text-[#09243d] hover:bg-[#ffc183]">
-                    {bySlug.has(start) ? "How to become a pilot" : "Explore flight training"}
+                    Explore training guides
                     <Icon name="lucide:arrow-right" class="size-5" />
                 </a>
             </div>
@@ -44,7 +44,7 @@ const featured = entries.filter(p => p.data.featured != null && !latest.some(ite
 
         <section id="training" class="scroll-mt-16 bg-[#edf5fa] dark:bg-[#10283c]">
             <div class="wrap py-10 sm:py-14">
-                <h2>Where are you in your training?</h2>
+                <h2>Guides by topic</h2>
                 {stages.length ? (
                     <div class="mt-8 grid gap-6 lg:gap-8 md:grid-cols-3">
                         {stages.map(stage => (
@@ -99,6 +99,11 @@ const featured = entries.filter(p => p.data.featured != null && !latest.some(ite
 
 <style>
     .wrap { width: min(90%, 76rem); margin-inline: auto; }
+    /* Keep the 1600px cockpit photo close to its native resolution on ultrawide displays. */
+    .hero { max-width: 1400px; margin-inline: auto; }
+    @media (min-width: 90rem) {
+        .hero { margin-block: 1.5rem; border-radius: 1rem; }
+    }
     .hero::before {
         content: "";
         position: absolute;
