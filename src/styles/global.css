@@ -93,7 +93,7 @@ img.no-zoom {
 
 /* Post styling */
 .prose a:not(.anchor) {
-    @apply inline-block text-blue-600 underline decoration-transparent transition-all duration-250 ease-out hover:decoration-current active:scale-95 dark:text-yellow-400;
+    @apply wrap-break-word text-blue-600 underline decoration-transparent transition-all duration-250 ease-out hover:decoration-current active:scale-95 dark:text-yellow-400;
 }
 
 .prose .anchor {
