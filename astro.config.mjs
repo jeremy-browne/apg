@@ -28,6 +28,42 @@ const siteUrl = process.env.EMDASH_SITE_URL ?? "https://aussiepilotguide.com";
 // Vite resolves it, so the absolute path never has to survive string escaping.
 const resendPluginEntrypoint = "#emdash-plugins/resend";
 const resendPluginPath = fileURLToPath(new URL("./src/plugins/resend-email.ts", import.meta.url));
+const costCalculatorEntrypoint = "#emdash-plugins/cost-calculator";
+const costCalculatorPath = fileURLToPath(new URL("./src/plugins/cost-calculator.ts", import.meta.url));
+
+// emdash records a newly added plugin in the database on its first request, and
+// branch previews share the production D1. Previews therefore leave the editor
+// block out; the site still renders it, because PostLayout does that itself.
+const isBranchPreview = !["main", undefined].includes(process.env.WORKERS_CI_BRANCH);
+
+/** @type {import("emdash").PluginDescriptor} */
+const costCalculatorPlugin = {
+  id: "apg-cost-calculator",
+  displayName: "Training cost calculator",
+  version: "1.0.0",
+  format: "standard",
+  entrypoint: costCalculatorEntrypoint,
+  portableTextBlocks: [
+    {
+      type: "costCalculator",
+      label: "Training cost calculator",
+      description: "RPC and RPL costs side by side, with the reader's own prices",
+      category: "Sections",
+      icon: "form",
+      // Starting values come from the RPL vs RPC article. Fields without an
+      // initial_value have no figure there, so readers see them empty.
+      fields: [
+        { type: "text_input", action_id: "heading", label: "Heading", initial_value: "Compare your training costs" },
+        { type: "number_input", action_id: "rpcDualHours", label: "RPC dual hours (blank if the article gives none)", min: 0, max: 1000000 },
+        { type: "number_input", action_id: "rpcSoloHours", label: "RPC solo hours (blank if the article gives none)", min: 0, max: 1000000 },
+        { type: "number_input", action_id: "raausMembership", label: "RAAus membership, $ per year", initial_value: 335, min: 0, max: 1000000 },
+        { type: "number_input", action_id: "rplDualHours", label: "RPL dual hours", initial_value: 20, min: 0, max: 1000000 },
+        { type: "number_input", action_id: "rplSoloHours", label: "RPL solo hours", initial_value: 5, min: 0, max: 1000000 },
+        { type: "number_input", action_id: "rplExamFee", label: "RPL exam fee, $", initial_value: 190, min: 0, max: 1000000 },
+      ],
+    },
+  ],
+};
 
 // https://astro.build/config
 export default defineConfig({
@@ -94,6 +130,7 @@ export default defineConfig({
             allowedHosts: ["api.resend.com"],
             adminPages: [{ path: "/settings", label: "Resend", icon: "email" }],
           },
+          ...(isBranchPreview ? [] : [costCalculatorPlugin]),
         ],
       }),
       icon(),
@@ -121,6 +158,7 @@ export default defineConfig({
       resolve: {
         alias: {
           [resendPluginEntrypoint]: resendPluginPath,
+          [costCalculatorEntrypoint]: costCalculatorPath,
         },
         // Declaring `resolve` here overrides emdash's own `resolve` block rather
         // than merging with it, so its dedupe list has to be repeated. Without it

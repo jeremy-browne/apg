@@ -9,6 +9,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
+    "test": "node --experimental-strip-types --test \"src/**/*.test.ts\"",
     "astro": "astro",
     "optimise:image": "node scripts/optimise-image.mjs",
     "import:posts": "node scripts/import-posts.mjs"

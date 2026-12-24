@@ -4,6 +4,7 @@ import { PortableText } from "emdash/ui";
 import { getCollection } from "astro:content";
 import { trainingStages } from "../utils/training";
 import { mediaUrl } from "../utils/media";
+import CostCalculator from "../components/content/CostCalculator.astro";
 import PostMeta from "../components/content/PostMeta.astro";
 import PostNavigation from "../components/content/PostNavigation.astro";
 import Prose from "../components/content/Prose.astro";
@@ -82,7 +83,7 @@ const nextPost = allPosts[postIndex - 1] ? { ...allPosts[postIndex - 1], meta: {
                     <PostMeta {entry} />
                     <Prose>
                         {entry.data.content && (
-                            <PortableText value={entry.data.content} />
+                            <PortableText value={entry.data.content} components={{ type: { costCalculator: CostCalculator } }} />
                         )}
                     </Prose>
                 </div>
