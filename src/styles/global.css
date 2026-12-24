@@ -146,6 +146,14 @@ img.no-zoom {
     @apply rounded-md bg-blue-500/30 px-1 py-0.5 text-blue-900 dark:bg-yellow-400/30 dark:text-yellow-100;
 }
 
+/* emdash's Table.astro takes its colours from these variables and falls back to
+   light greys when they're unset. Light mode uses those fallbacks. */
+.dark .emdash-table {
+    --color-surface: var(--color-neutral-800);
+    --color-bg-subtle: --alpha(var(--color-neutral-800) / 50%);
+    --color-border: var(--color-neutral-500);
+}
+
 /* TOC styling */
 /* Active link styling */
 .toc-item-wrapper.is-active > a {
