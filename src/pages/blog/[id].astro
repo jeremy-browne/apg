@@ -8,6 +8,17 @@ const { entry, error } = await getEmDashEntry("posts", id!);
 
 if (!entry || error) return Astro.redirect("/404");
 
+// DEMO BRANCH ONLY, never merge: shows the calculator without touching the CMS.
+if (entry.data.slug === "rpl-vs-rpc-in-australia" && entry.data.content) {
+  const blocks = [...entry.data.content];
+  const at = blocks.findIndex((b) => JSON.stringify(b).includes("Converting from RPC to RPL"));
+  blocks.splice(at < 0 ? blocks.length : at, 0, {
+    _type: "costCalculator", _key: "demo", heading: "Compare your training costs",
+    raausMembership: 335, rplDualHours: 20, rplSoloHours: 5, rplExamFee: 190,
+  });
+  entry.data.content = blocks;
+}
+
 const post = attachMeta(entry);
 ---
 
