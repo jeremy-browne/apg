@@ -1,0 +1,179 @@
+---
+/**
+ * RPC vs RPL cost calculator, placed in a post as a `costCalculator` block.
+ * Starting values come from the block's settings in the editor. A blank
+ * setting leaves the field empty for the reader.
+ */
+interface Props {
+    node: { _key?: string; heading?: string } & Record<string, unknown>;
+}
+
+const { node } = Astro.props;
+const uid = `cost-${node._key ?? "calculator"}`;
+
+const start = (key: string) => {
+    const value = node[key];
+    return typeof value === "number" && value >= 0 ? String(value) : "";
+};
+
+interface Row {
+    key: string;
+    label: string;
+    hint?: string;
+    rpc?: string;
+    /** `null` means the cost doesn't exist for that option. */
+    rpl?: string | null;
+}
+
+const rows: Row[] = [
+    { key: "dualRate", label: "Dual rate", hint: "$ per hour with an instructor" },
+    { key: "dualHours", label: "Dual hours", rpc: start("rpcDualHours"), rpl: start("rplDualHours") },
+    { key: "soloRate", label: "Solo rate", hint: "$ per hour on your own" },
+    { key: "soloHours", label: "Solo hours", rpc: start("rpcSoloHours"), rpl: start("rplSoloHours") },
+    { key: "exams", label: "Exam fees", hint: "$ in total", rpl: start("rplExamFee") },
+    { key: "medical", label: "Medical", hint: "$, or 0 if you self-declare for free" },
+    { key: "membership", label: "RAAus membership", hint: "$ per year", rpc: start("raausMembership"), rpl: null },
+    { key: "other", label: "Other costs", hint: "$ for briefings, flight test, ASIC, headset" },
+];
+const columns = ["rpc", "rpl"] as const;
+---
+
+{/* A group, not a <form>: Google Analytics reports interactions with forms. */}
+<div
+    role="group"
+    class="not-prose my-8 rounded-lg border border-neutral-200 bg-neutral-50 p-3 sm:p-6 dark:border-neutral-700 dark:bg-neutral-900 noscript:hidden"
+    data-cost-calculator
+    aria-labelledby={`${uid}-title`}
+>
+    <p id={`${uid}-title`} class="text-xl font-semibold">{node.heading || "Compare your training costs"}</p>
+    <p class="mt-2 text-gray-700 dark:text-gray-300">
+        Enter your flight school's prices in Australian dollars. Put 0 for anything you won't pay.
+    </p>
+
+    <table class="mt-4 w-full table-fixed border-collapse text-left">
+        <thead>
+            <tr class="border-b border-neutral-300 dark:border-neutral-600">
+                <th scope="col" class="w-2/5 py-2 pr-2 font-semibold">Cost</th>
+                <th scope="col" id={`${uid}-rpc`} class="px-1 py-2 font-semibold sm:px-2">RPC</th>
+                <th scope="col" id={`${uid}-rpl`} class="px-1 py-2 font-semibold sm:px-2">RPL</th>
+            </tr>
+        </thead>
+        <tbody>
+            {rows.map((row) => (
+                <tr class="border-b border-neutral-200 align-top dark:border-neutral-700">
+                    <th scope="row" class="py-3 pr-2 font-normal">
+                        <span id={`${uid}-${row.key}`} class="block text-sm font-medium sm:text-base">{row.label}</span>
+                        {row.hint && (
+                            <span id={`${uid}-${row.key}-hint`} class="block text-sm text-gray-600 dark:text-gray-400">
+                                {row.hint}
+                            </span>
+                        )}
+                    </th>
+                    {columns.map((column) => {
+                        const id = `${uid}-${column}-${row.key}`;
+                        return (
+                            <td class="px-1 py-3 sm:px-2">
+                                {row[column] === null ? (
+                                    <span class="block py-2 text-sm text-gray-600 dark:text-gray-400">Not needed</span>
+                                ) : (
+                                    <>
+                                        <input
+                                            type="text"
+                                            inputmode="decimal"
+                                            autocomplete="off"
+                                            class="block w-full rounded-md border border-neutral-500 bg-white px-2 py-2 text-base text-black tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 aria-invalid:border-red-700 dark:border-neutral-400 dark:bg-neutral-800 dark:text-neutral-100 dark:focus-visible:outline-yellow-400 dark:aria-invalid:border-red-400"
+                                            value={row[column] ?? ""}
+                                            data-column={column}
+                                            data-cost={row.key}
+                                            aria-labelledby={`${uid}-${column} ${uid}-${row.key}`}
+                                            aria-describedby={`${row.hint ? `${uid}-${row.key}-hint ` : ""}${id}-error`}
+                                        />
+                                        <span id={`${id}-error`} hidden class="mt-1 block text-sm text-red-700 dark:text-red-400">
+                                            Use a number up to 1,000,000
+                                        </span>
+                                    </>
+                                )}
+                            </td>
+                        );
+                    })}
+                </tr>
+            ))}
+        </tbody>
+        <tfoot>
+            <tr class="align-top">
+                <th scope="row" class="py-3 pr-2 font-semibold">Estimated total</th>
+                {columns.map((column) => (
+                    <td class="px-1 py-3 sm:px-2" data-total={column}>
+                        <strong class="block text-sm font-semibold break-words tabular-nums sm:text-base" data-main>Not complete</strong>
+                        <span class="block text-sm text-gray-600 dark:text-gray-400" data-note></span>
+                    </td>
+                ))}
+            </tr>
+        </tfoot>
+    </table>
+
+    <p class="mt-2 font-semibold" role="status" data-difference>Fill in every field to see the difference.</p>
+    <p class="mt-3 text-sm text-gray-700 dark:text-gray-300">
+        This is an estimate. Most people take more than the minimum hours, so ask your school what its students
+        usually need. What you type stays in your browser.
+    </p>
+    <button
+        type="button"
+        data-reset
+        class="mt-4 cursor-pointer rounded-md border border-neutral-500 px-4 py-2 font-medium hover:bg-neutral-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:border-neutral-400 dark:hover:bg-neutral-700 dark:focus-visible:outline-yellow-400"
+    >
+        Reset
+    </button>
+</div>
+<noscript>
+    <p>
+        The cost calculator needs JavaScript. To compare by hand, multiply each hourly rate by the hours you expect to
+        fly, then add exams, medical, membership and other costs.
+    </p>
+</noscript>
+
+<script>
+    import { addUp, describeDifference, describeTotal, parseAmount } from "../../utils/trainingCost";
+
+    const setText = (el: Element | null | undefined, text: string) => {
+        // Rewriting the same text would make screen readers repeat it.
+        if (el && el.textContent !== text) el.textContent = text;
+    };
+
+    document.querySelectorAll<HTMLElement>("[data-cost-calculator]").forEach((root) => {
+        const inputs = [...root.querySelectorAll<HTMLInputElement>("input[data-cost]")];
+
+        const totalFor = (column: string) => {
+            const own = inputs.filter((input) => input.dataset.column === column);
+            const value = (key: string) => own.find((input) => input.dataset.cost === key)?.value ?? "";
+            const total = addUp({
+                dualRate: value("dualRate"),
+                dualHours: value("dualHours"),
+                soloRate: value("soloRate"),
+                soloHours: value("soloHours"),
+                extras: own.filter((input) => !/Rate$|Hours$/.test(input.dataset.cost!)).map((input) => input.value),
+            });
+            const cell = root.querySelector(`[data-total="${column}"]`);
+            const { main, note } = describeTotal(total);
+            setText(cell?.querySelector("[data-main]"), main);
+            setText(cell?.querySelector("[data-note]"), note);
+            return total;
+        };
+
+        const update = () => {
+            for (const input of inputs) {
+                const invalid = parseAmount(input.value) === undefined;
+                input.setAttribute("aria-invalid", String(invalid));
+                input.nextElementSibling?.toggleAttribute("hidden", !invalid);
+            }
+            setText(root.querySelector("[data-difference]"), describeDifference(totalFor("rpc"), totalFor("rpl")));
+        };
+
+        root.addEventListener("input", update);
+        root.querySelector("[data-reset]")?.addEventListener("click", () => {
+            for (const input of inputs) input.value = input.defaultValue;
+            update();
+        });
+        update();
+    });
+</script>

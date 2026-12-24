@@ -19,6 +19,7 @@ npm run dev          # Start dev server (emdash on local emdash.db)
 npm run build        # Production build (reads PUBLIC_* from .env)
 npm run preview      # Preview production build locally
 npm run astro check  # TypeScript/Astro diagnostics
+npm test             # Unit tests (node --test, src/**/*.test.ts)
 npx wrangler deploy  # Manual release (after a build) — normally automatic, see Deployment
 
 npm run optimise:image -- <input> [name]              # → spec-compliant WebP in public/images/blog/
@@ -195,6 +196,8 @@ Each of these has already cost a broken or failed deploy — check them before r
 
 - Plugins are registered in the `plugins: []` array of the `emdash()` integration in `astro.config.mjs`; there is no install step. A descriptor's `entrypoint` is emitted **verbatim** into a generated virtual module (`\0virtual:emdash/plugins`), so it must be a resolvable module specifier — a relative path like `./src/plugins/x.ts` resolves against the virtual module, not the config file. Local plugins therefore go through a `vite.resolve.alias` (see `resendPluginEntrypoint` in `astro.config.mjs`).
 - Capabilities are enforced silently: a hook whose required capability is missing from the descriptor is **skipped without warning**. `email:deliver` needs `hooks.email-transport:register`; `ctx.http` needs `network:request` plus `allowedHosts`.
+- **Training cost calculator** is a `costCalculator` PortableText block. The editor form is `costCalculatorPlugin` in `astro.config.mjs`, and `PostLayout.astro` renders it with `CostCalculator.astro`. The sums are in `src/utils/trainingCost.ts` (`npm test`).
+- emdash writes a row to the database the first time a newly added plugin runs, and branch previews share the production D1. Leave new plugins out when `isBranchPreview` is true so a preview can't write to production.
 - A plugin's Block Kit settings page lives at `/_emdash/admin/plugins/<plugin-id>/settings` (and in the sidebar's PLUGINS section). The gear icon on the plugins list goes to `/_emdash/admin/plugins/<plugin-id>`, which renders blank — not a bug in the plugin.
 
 ## Built since the original scope
