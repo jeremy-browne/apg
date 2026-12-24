@@ -32,7 +32,7 @@ const rows: Row[] = [
     { key: "soloHours", label: "Solo hours", rpc: start("rpcSoloHours"), rpl: start("rplSoloHours") },
     { key: "exams", label: "Exam fees", hint: "$ in total", rpl: start("rplExamFee") },
     { key: "medical", label: "Medical", hint: "$, or 0 if you self-declare for free" },
-    { key: "membership", label: "RAAus membership", hint: "$ per year", rpc: start("raausMembership"), rpl: null },
+    { key: "membership", label: "RAAus membership", hint: "$ per year, plus any joining fee", rpc: start("raausMembership"), rpl: null },
     { key: "other", label: "Other costs", hint: "$ for briefings, flight test, ASIC, headset" },
 ];
 const columns = ["rpc", "rpl"] as const;
