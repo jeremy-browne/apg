@@ -76,7 +76,9 @@ export function publishable(current, decisions) {
         p[key] = d.location[key];
       }
     }
-    if (d.website) p.website = d.website;
+    // null removes a dead source link. A missing field keeps the source value.
+    if (d.website === null) delete p.website;
+    else if (d.website) p.website = d.website;
     if (d.booking) p.booking = d.booking;
     if (!p.phone && !p.website && !p.booking) throw Error("Missing public contact for " + id);
     if (d.action === "map") {

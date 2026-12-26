@@ -64,6 +64,11 @@ export const onRequest = defineMiddleware(async (context, next) => {
   if (path === "/find-a-dame" || path === "/find-a-dame/") {
     response.headers.set("Permissions-Policy", PERMISSIONS_POLICY.replace("geolocation=()", "geolocation=(self)"));
   }
+  // no-referrer makes browsers post forms with "Origin: null", which fails the
+  // admin page's own origin check. Cross-site requests still get no referrer.
+  if (path === "/directory-admin" || path === "/directory-admin/") {
+    response.headers.set("Referrer-Policy", "same-origin");
+  }
   if (__DIRECTORY_PREVIEW__ || (demo && finder) || path.startsWith("/directory-admin") || path.startsWith("/api/directory-")) {
     response.headers.set("X-Robots-Tag", "noindex, nofollow");
     response.headers.set("Cache-Control", "private, no-store");
