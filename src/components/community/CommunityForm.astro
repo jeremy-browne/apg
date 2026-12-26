@@ -60,7 +60,7 @@ const active = enabled();
       <label class="flex items-start gap-3"><input type="checkbox" name="consent" value="yes" required class="mt-1 shrink-0" />
         <span>I consent to processing this request and publication of approved ratings, comments, pseudonym and fees as described in the <a href="/legal/privacy-policy" class="underline">privacy policy</a>. I accept the <a href="/legal/terms-of-service" class="underline">terms</a>.</span>
       </label>
-      {active && <TurnstileWidget action="directory" />}
+      {active && <TurnstileWidget action="directory" size="compact" />}
       <button type="submit" disabled class="rounded-lg bg-sky-800 px-5 py-3 font-semibold text-white disabled:opacity-50">Send confirmation email</button>
       <p role="status" aria-live="polite"></p>
     </form>

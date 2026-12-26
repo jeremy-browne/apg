@@ -113,7 +113,7 @@ const schema = items.length ? [{ "@type": "ItemList", itemListElement: items.map
             </div>
         </div>
         <div class="source-note" id="coverage">
-            <p>Coverage is partial. Confirm services and fees before booking. Some testing facilities are not CASA-accredited examiners.
+            <p>{practices.filter(p=>p.lat!==null).length} of {practices.length} locations have map pins. Unmapped listings are searchable but excluded from radius searches. Coverage is partial. Confirm services and fees before booking. Some testing facilities are not CASA-accredited examiners.
                 {checkedAt && <> Last checked {new Date(checkedAt).toLocaleDateString("en-AU",{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"})}.</>}
             </p>
             {missing.length > 0 && <p>Currently unavailable here: {missing.map(t => labels[t]).join(", ")}.</p>}

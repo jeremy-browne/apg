@@ -16,28 +16,45 @@ export async function readSnapshot(db: D1Database) {
 }
 
 // Stage in bounded batches. Readers continue to see the last complete snapshot until the final swap.
-export async function publish(db: D1Database, practices: Practice[], source: string, actor: string) {
+export async function publish(
+  db: D1Database,
+  practices: Practice[],
+  source: string,
+  actor: string,
+) {
   if (!practices.length) throw new Error("Refusing an empty directory.");
-  if (source !== "demo" && practices.some((item) => item.id.startsWith("sample-"))) {
+  if (
+    source !== "demo" &&
+    practices.some((item) => item.id.startsWith("sample-"))
+  ) {
     throw new Error("Sample IDs are reserved for previews.");
   }
   const key = crypto.randomUUID();
-  const previous = await db.prepare("SELECT snapshot FROM directory_live").first<string>("snapshot");
+  const previous = await db
+    .prepare("SELECT snapshot FROM directory_live")
+    .first<string>("snapshot");
   await db
     .prepare("INSERT INTO directory_imports VALUES (?,?,?,?,?,?,?)")
-    .bind(key, new Date().toISOString(), source, actor, "staging", practices.length, "")
+    .bind(
+      key,
+      new Date().toISOString(),
+      source,
+      actor,
+      "staging",
+      practices.length,
+      "",
+    )
     .run();
   try {
-    for (let pos = 0; pos < practices.length; pos += 50) {
-      await db.batch(
-        practices
-          .slice(pos, pos + 50)
-          .map((item) =>
-            db
-              .prepare("INSERT INTO directory_practices VALUES (?,?,?)")
-              .bind(key, item.id, JSON.stringify(item)),
-          ),
-      );
+    // Use one bound JSON array per chunk to stay below D1 statement and parameter limits.
+    for (let pos = 0; pos < practices.length; pos += 100) {
+      await db
+        .prepare(
+          `INSERT INTO directory_practices(snapshot,id,record)
+        SELECT ?,json_extract(value,'$.id'),value FROM json_each(?)`,
+        )
+        .bind(key, JSON.stringify(practices.slice(pos, pos + 100)))
+        .run();
     }
     const result = await db.batch([
       db
@@ -52,10 +69,14 @@ export async function publish(db: D1Database, practices: Practice[], source: str
         .bind(key),
     ]);
     if (!result[0].meta.changes)
-      throw new Error("Concurrent publication. Review the latest directory and retry.");
+      throw new Error(
+        "Concurrent publication. Review the latest directory and retry.",
+      );
   } catch (error) {
     await db
-      .prepare("UPDATE directory_imports SET status='failed' WHERE id=? AND status='staging'")
+      .prepare(
+        "UPDATE directory_imports SET status='failed' WHERE id=? AND status='staging'",
+      )
       .bind(key)
       .run();
     throw error;

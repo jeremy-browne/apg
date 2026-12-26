@@ -86,9 +86,18 @@ const CHECKS: Check[] = [
   { name: "Sitemap lists posts", request: () => req("/sitemap-posts.xml"), expect: contains("<loc>", "<loc>") },
 ];
 
-export async function runHealthChecks(fetcher: Fetcher): Promise<CheckResult[]> {
+const DIRECTORY_CHECKS: Check[] = [
+  { name: "Medical directory", request: () => req("/find-a-dame"), expect: contains("data-practice=", "practice listings") },
+  { name: "Directory mapping coverage", request: () => req("/api/examiners"), expect: async (res) => {
+    if (res.status !== 200) return "status " + res.status;
+    const { practices } = await res.json() as { practices: { categories:string[]; lat: number | null }[] };
+    return practices.some(p => p.lat != null && p.categories.includes("DAME")) ? null : "no mapped DAME";
+  } },
+];
+
+export async function runHealthChecks(fetcher: Fetcher, directoryEnabled = false): Promise<CheckResult[]> {
   const results: CheckResult[] = [];
-  for (const check of CHECKS) {
+  for (const check of directoryEnabled ? [...CHECKS, ...DIRECTORY_CHECKS] : CHECKS) {
     try {
       const failure = await check.expect(await fetcher(check.request()));
       results.push({ name: check.name, ok: failure === null, detail: failure ?? "ok" });

@@ -77,6 +77,8 @@ function fromRow(r: Row): Practice {
     throw Error("Invalid Australian state/postcode");
   const lat = coordinate(r.lat, 90),
     lng = coordinate(r.lng, 180);
+  if (lat !== null && r.address === "Street address not listed")
+    throw Error("Confirm street address before mapping");
   if ((lat === null) !== (lng === null) || (lat === 0 && lng === 0))
     throw Error("Supply both coordinates or neither");
   if (r.phone && !/^\+?[\d() .-]{5,40}$/.test(r.phone))
@@ -216,7 +218,14 @@ function identifier(row: Row) {
     .replace(/[^a-z0-9]+/g, "-")
     .slice(0, 75)
     .replace(/^-|-$/g, "");
-  const key = [row.name, row.address, row.city, row.state, row.country]
+  const key = [
+    row.name,
+    row.address,
+    row.city,
+    row.state,
+    row.country,
+    row.postcode,
+  ]
     .map(normal)
     .join("|");
   let code = 2166136261;
@@ -242,7 +251,12 @@ function sameSite(p: Practice, other: Practice) {
   );
 }
 
-export function reconcile(records: Practice[], previous: Practice[]) {
+export function reconcile(
+  records: Practice[],
+  previous: Practice[],
+  conflict?: (id: string) => void,
+) {
+  const withheld = new Set<string>();
   const incoming = new Map<string, Practice>();
   const previousSites = new Map(
     previous.map((p) => [location(p) + "|" + normal(p.name), p]),
@@ -252,12 +266,18 @@ export function reconcile(records: Practice[], previous: Practice[]) {
     const id = match?.id || p.id;
     const existing = incoming.get(id);
     if (existing) {
+      if (!sameSite(existing, p)) throw Error("Review ID conflict for " + id);
       if (
-        !sameSite(existing, p) ||
-        (existing.phone && p.phone && phoneDigits(existing) !== phoneDigits(p))
-      )
-        throw Error("Review conflicting records for " + id);
-      existing.phone ??= p.phone;
+        existing.phone &&
+        p.phone &&
+        phoneDigits(existing) !== phoneDigits(p)
+      ) {
+        if (!conflict) throw Error("Review conflicting records for " + id);
+        conflict(id);
+        withheld.add(id);
+        existing.phone = undefined;
+      }
+      if (!withheld.has(id)) existing.phone ??= p.phone;
       existing.website ??= p.website;
       combine(existing, p);
     } else {
@@ -374,8 +394,15 @@ export function parseCasaPage(
         : states.includes(state.toUpperCase())
           ? "AU"
           : isoCodes.get(normal(state)) || "";
-      const line1 = get("address-1"),
+      let line1 = get("address-1"),
         line2 = get("address-2");
+      // Some cards put the numbered street before the hospital or clinic.
+      if (
+        /^\d+[a-z]?\s+.+\s+(road|street|rd|st|ave|avenue)$/i.test(line1) &&
+        /\b(clinic|practice|centre|hospital|surgery)$/i.test(line2)
+      ) {
+        [line1, line2] = [line2, line1];
+      }
       const clinic =
         line2 &&
         /clinic|practice|medical|centre|hospital|surgery|care|health|optometr/i.test(
@@ -389,7 +416,10 @@ export function parseCasaPage(
       try {
         return sourcePractice({
           name: clinic ? line1 : get("contact-name") || examiner,
-          address: clinic ? line2 : [line1, line2].filter(Boolean).join(", "),
+          address: clinic
+            ? line2
+            : [line1, line2].filter(Boolean).join(", ") ||
+              "Street address not listed",
           city:
             get("tx-suburb-town-city") ||
             (["HK", "SG", "MO"].includes(country) ? countryName : ""),
@@ -484,7 +514,13 @@ export async function collectPages(
     records.push(...parsed.records);
     if (parsed.next === null) {
       if (scanned !== total) throw Error("Incomplete CASA directory");
-      const next = reconcile(records, previous);
+      const next = reconcile(
+        records,
+        previous,
+        audit
+          ? (id) => audit(page, 0, "Phone conflict withheld for " + id)
+          : undefined,
+      );
       validateImport(next, previous);
       return next;
     }

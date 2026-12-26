@@ -49,7 +49,7 @@ const scores = [["Booking","booking"],["Wait time","wait"],["Accessibility","acc
         {p.phone && <a data-practice={p.id} data-directory-event="call" href={"tel:"+p.phone.replace(/[^+0-9]/g,"")}>{p.phone}</a>}
         {p.website && <a href={p.website}>Practice website</a>}
         {p.booking && <a data-practice={p.id} data-directory-event="booking" href={p.booking}>Book with the practice</a>}
-        {!demo && <div>Directions via <a data-practice={p.id} data-directory-event="directions" href={"https://www.google.com/maps/dir/?api=1&destination="+query}>Google Maps</a> or <a data-practice={p.id} data-directory-event="directions" href={"https://maps.apple.com/?daddr="+query}>Apple Maps</a></div>}
+        {!demo && p.address!=="Street address not listed" && <div>Directions via <a data-practice={p.id} data-directory-event="directions" href={"https://www.google.com/maps/dir/?api=1&destination="+query}>Google Maps</a> or <a data-practice={p.id} data-directory-event="directions" href={"https://maps.apple.com/?daddr="+query}>Apple Maps</a></div>}
         {p.lat!==null && <a href={"/find-a-dame?practice="+p.id}>View on directory map</a>}
         <p class="text-sm">Confirm the examiner, services and costs with the practice before booking.</p>
         {checkedAt && !demo && <p class="text-sm">Directory updated {checkedAt.slice(0,10)}</p>}

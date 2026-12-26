@@ -74,6 +74,10 @@ switch (command) {
       (page) =>
         readFile(join(input, String(page).padStart(3, "0") + ".html"), "utf8"),
       (page, row, error) => {
+        if (!row) {
+          console.error(error);
+          return;
+        }
         rejected++;
         console.error("Page " + page + " row " + row + ": " + error);
       },

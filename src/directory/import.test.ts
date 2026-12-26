@@ -62,6 +62,14 @@ const card =
   field("tx-dame-types-services", "DAME") +
   field("casa-approved-aviation-con", "Yes") +
   "</div>";
+test("CASA cards with street first keep the practice name and street separate", () => {
+  const reversed = card
+    .replace("Practice Clinic", "2 Hospital Road")
+    .replace("3 Hope Street", "Example Hospital");
+  const [p] = parseCasaPage(reversed).records;
+  assert.equal(p.address, "2 Hospital Road");
+  assert.equal(p.name, "Example Hospital");
+});
 test("CASA result card categories and cached coordinates", () => {
   const { records } = parseCasaPage(card);
   assert.deepEqual(records[0].categories, ["DAME", "CAAC"]);

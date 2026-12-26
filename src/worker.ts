@@ -21,7 +21,7 @@ export default {
 
   async fetch(request: Request, env: Env, ctx: Ctx) {
     if (new URL(request.url).pathname === "/api/health") {
-      const results = await runHealthChecks(appFetcher(env, ctx));
+      const results = await runHealthChecks(appFetcher(env, ctx), env.DIRECTORY_PUBLIC === "1");
       const ok = results.every((r) => r.ok);
       return Response.json(
         { ok, checkedAt: new Date().toISOString(), results },
@@ -35,7 +35,7 @@ export default {
   // Daily Cron Trigger (see "triggers" in wrangler.jsonc): email on failure.
   async scheduled(_controller: unknown, env: Env, ctx: Ctx) {
     ctx.waitUntil(maintainDirectory(env, new Date()));
-    const results = await runHealthChecks(appFetcher(env, ctx));
+    const results = await runHealthChecks(appFetcher(env, ctx), env.DIRECTORY_PUBLIC === "1");
     const failed = results.filter((r) => !r.ok);
     console.log("[health]", failed.length ? `${failed.length} failing` : "all ok", JSON.stringify(results));
     const apiKey = env.RESEND_API_KEY;
