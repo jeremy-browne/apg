@@ -1,14 +1,12 @@
 ---
 import { Icon } from "astro-icon/components";
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import { regions, regionalPath } from "../../directory/regions";
 import { directory } from "../../directory/store";
 import { labels, type Category } from "../../directory/types";
 import { point } from "../../components/finder/search";
 import "../../components/finder/finder.css";
 
 const { practices, checkedAt } = await directory();
-const locations = regions(practices);
 const countries = new Intl.DisplayNames("en-AU", {type: "region"});
 const countryName = (code:string) => /^[A-Z]{2}$/.test(code) ? countries.of(code) : code;
 const codes = [...new Set(practices.map(p => p.country))].sort();
@@ -120,12 +118,6 @@ const schema = items.length ? [{ "@type": "ItemList", itemListElement: items.map
             <p>Adapted from the <a href="https://www.casa.gov.au/licences-and-certificates/aviation-medicals/get-your-medical-certificate/medical-and-eye-examiners">Civil Aviation Safety Authority directory</a> under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. We group examiners by practice and add map pins.</p>
             <a href="/find-a-dame/advertise">Promote your practice</a>
         </div>
-        {locations.length > 0 && <nav aria-label="Browse by location" class="mt-10">
-            <h2 class="mb-3 text-xl font-bold">Browse by location</h2>
-            <div class="flex flex-wrap gap-x-6 gap-y-3">
-                {locations.map(r => <a href={regionalPath(r.slug)}>{r.title} ({r.practices.length})</a>)}
-            </div>
-        </nav>}
         <script id="finder-data" type="application/json" is:inline set:html={JSON.stringify(items).replace(/</g, "\\u003c")} />
     </div>
     <script>
