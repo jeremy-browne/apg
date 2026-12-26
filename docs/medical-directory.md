@@ -4,7 +4,9 @@
 
 Run `npm ci`, `npm test`, `npx astro check`, `npm run build` and `npm run dev`. Open /find-a-dame. Development uses an ephemeral Miniflare D1 with both migrations and synthetic practices. Restarting resets local moderation data. To review a private CSV locally, set DIRECTORY_LOCAL_CSV to its absolute path before starting dev. Keep the file outside public and version control. Submissions, real emails and scheduled changes are disabled in dev. For a sample priced listing use /find-a-dame/practice/sample-melbourne with no CSV selected.
 
-Cloudflare non-main builds must supply WORKERS_CI_BRANCH with the branch name at build time. They use read-only examples with no directory D1 access or new admin plugin registration. Confirm the preview banner, noindex header, disabled submissions and absent /directory-admin access. Existing site CMS content still uses its existing bindings. Never run remote migrations against a shared preview.
+Cloudflare non-main builds must supply WORKERS_CI_BRANCH with the branch name at build time. They use read-only examples with no directory D1 access or new admin plugin registration. Confirm the preview footnote, noindex header, disabled submissions and absent /directory-admin access. Worker Previews share their own CMS D1, session KV and media bucket configured in the previews block. Preview D1 contains a snapshot of published articles. Public media links redirect to the main site. Never copy production accounts, drafts, secrets or the private directory candidate into previews.
+
+To reproduce the preview upload, set WORKERS_CI_BRANCH to the feature branch, run `npm run build`, check the generated `dist/server/wrangler.json` previews block for the dedicated SESSION namespace ID, then run `npx wrangler preview`. Check /api/health for the read-only preview scope. Form handlers, newsletter secrets and the production sitemap are tested on production only.
 
 ## Production setup
 

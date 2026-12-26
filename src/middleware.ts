@@ -64,7 +64,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
   if (path === "/find-a-dame" || path === "/find-a-dame/") {
     response.headers.set("Permissions-Policy", PERMISSIONS_POLICY.replace("geolocation=()", "geolocation=(self)"));
   }
-  if ((demo && finder) || path.startsWith("/directory-admin") || path.startsWith("/api/directory-")) {
+  if (__DIRECTORY_PREVIEW__ || (demo && finder) || path.startsWith("/directory-admin") || path.startsWith("/api/directory-")) {
     response.headers.set("X-Robots-Tag", "noindex, nofollow");
     response.headers.set("Cache-Control", "private, no-store");
   }

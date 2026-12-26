@@ -20,11 +20,20 @@ export default {
   ...handler,
 
   async fetch(request: Request, env: Env, ctx: Ctx) {
+    if (__DIRECTORY_PREVIEW__) {
+      // Public branch demos have no editor, setup flow or writable CMS API.
+      const url = new URL(request.url);
+      if (!["GET", "HEAD"].includes(request.method)) return new Response(null, { status: 405 });
+      if (url.pathname.startsWith("/_emdash/api/media/file/")) {
+        return Response.redirect("https://aussiepilotguide.com" + url.pathname + url.search, 302);
+      }
+      if (url.pathname.startsWith("/_emdash")) return new Response(null, { status: 404 });
+    }
     if (new URL(request.url).pathname === "/api/health") {
-      const results = await runHealthChecks(appFetcher(env, ctx), env.DIRECTORY_PUBLIC === "1");
+      const results = await runHealthChecks(appFetcher(env, ctx), __DIRECTORY_PREVIEW__ || env.DIRECTORY_PUBLIC === "1", __DIRECTORY_PREVIEW__);
       const ok = results.every((r) => r.ok);
       return Response.json(
-        { ok, checkedAt: new Date().toISOString(), results },
+        { ok, checkedAt: new Date().toISOString(), results, ...(__DIRECTORY_PREVIEW__ && { scope: "read-only preview" }) },
         { status: ok ? 200 : 503, headers: { "Cache-Control": "no-store" } },
       );
     }

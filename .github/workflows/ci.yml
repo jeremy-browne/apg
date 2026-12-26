@@ -30,3 +30,20 @@ jobs:
         env:
           # Public key (it's rendered into every page); keeps the build warning-free.
           PUBLIC_TURNSTILE_SITE_KEY: 0x4AAAAAADCeodLr9M_radg-
+      - name: Check generated Worker Preview bindings
+        run: |
+          node --input-type=module <<'JS'
+          import { readFileSync } from "node:fs";
+          import assert from "node:assert/strict";
+          const config = JSON.parse(readFileSync("dist/server/wrangler.json", "utf8"));
+          for (const [group, binding, key] of [
+            ["kv_namespaces", "SESSION", "id"],
+            ["d1_databases", "DB", "database_id"],
+            ["r2_buckets", "MEDIA", "bucket_name"],
+          ]) {
+            const preview = config.previews[group].filter(item => item.binding === binding);
+            assert.equal(preview.length, 1, binding);
+            assert.ok(preview[0][key], `Missing preview ${binding} ${key}`);
+            assert.ok(!config[group].some(item => item[key] === preview[0][key]), `Preview shares production ${binding}`);
+          }
+          JS

@@ -5,6 +5,19 @@
 	// Keep the *.workers.dev URL available during/after cutover as a fallback
 	// and verification surface (canonical URLs still point to the apex).
 	"workers_dev": true,
+	// Worker Previews use separate resources. Astro also injects IMAGES.
+	// Without an explicit SESSION id the adapter emits a binding Cloudflare rejects.
+	"previews": {
+		"kv_namespaces": [
+			{ "binding": "SESSION", "id": "8af50cf972d743ac9c167d209661b46f" }
+		],
+		"d1_databases": [
+			{ "binding": "DB", "database_name": "apg-preview-db", "database_id": "48f2b68d-7ca3-40f9-951d-950d5520959d" }
+		],
+		"r2_buckets": [
+			{ "binding": "MEDIA", "bucket_name": "apg-preview-media" }
+		]
+	},
 	"compatibility_date": "2026-02-24",
 	// Workers Logs: request logs + console output, visible under the Worker's Observability tab.
 	"observability": {

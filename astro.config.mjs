@@ -31,9 +31,8 @@ const resendPluginPath = fileURLToPath(new URL("./src/plugins/resend-email.ts", 
 const costCalculatorEntrypoint = "#emdash-plugins/cost-calculator";
 const costCalculatorPath = fileURLToPath(new URL("./src/plugins/cost-calculator.ts", import.meta.url));
 
-// emdash records a newly added plugin in the database on its first request, and
-// branch previews share the production D1. Previews therefore leave the editor
-// block out; the site still renders it, because PostLayout does that itself.
+// Branch previews share an isolated preview D1. Omit editor-only plugins so
+// one branch can't change the editor setup used by another.
 const isBranchPreview = !["main", undefined].includes(process.env.WORKERS_CI_BRANCH);
 
 /** @type {import("emdash").PluginDescriptor} */

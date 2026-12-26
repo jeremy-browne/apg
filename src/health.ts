@@ -42,6 +42,7 @@ function fakeConfirmToken(): string {
 
 type Check = {
   name: string;
+  productionOnly?: boolean;
   request: () => Request;
   expect: (res: Response) => Promise<string | null>; // null = pass, string = failure detail
 };
@@ -64,17 +65,20 @@ const CHECKS: Check[] = [
   },
   {
     name: "Newsletter subscribe handler",
+    productionOnly: true,
     request: () => formPost("/_actions/newsletterSubscribe", { email: "healthcheck@example.com" }),
     expect: status(400),
   },
   {
     name: "Contact form handler",
+    productionOnly: true,
     request: () =>
       formPost("/_actions/contact", { name: "x", email: "healthcheck@example.com", message: "x" }),
     expect: status(400),
   },
   {
     name: "Newsletter confirm secrets",
+    productionOnly: true,
     request: () => req(`/api/newsletter/confirm?token=${fakeConfirmToken()}`, { redirect: "manual" }),
     expect: async (res) => {
       const loc = res.headers.get("Location") ?? "";
@@ -83,7 +87,7 @@ const CHECKS: Check[] = [
   },
   { name: "RSS has posts", request: () => req("/rss.xml"), expect: contains("<item>", "<item>") },
   { name: "llms.txt lists posts", request: () => req("/llms.txt"), expect: contains("/blog/", "post links") },
-  { name: "Sitemap lists posts", request: () => req("/sitemap-posts.xml"), expect: contains("<loc>", "<loc>") },
+  { name: "Sitemap lists posts", productionOnly: true, request: () => req("/sitemap-posts.xml"), expect: contains("<loc>", "<loc>") },
 ];
 
 const DIRECTORY_CHECKS: Check[] = [
@@ -95,9 +99,11 @@ const DIRECTORY_CHECKS: Check[] = [
   } },
 ];
 
-export async function runHealthChecks(fetcher: Fetcher, directoryEnabled = false): Promise<CheckResult[]> {
+export async function runHealthChecks(fetcher: Fetcher, directoryEnabled = false, preview = false): Promise<CheckResult[]> {
   const results: CheckResult[] = [];
   for (const check of directoryEnabled ? [...CHECKS, ...DIRECTORY_CHECKS] : CHECKS) {
+    // Read-only branch demos have no form secrets and are not indexed.
+    if (preview && check.productionOnly) continue;
     try {
       const failure = await check.expect(await fetcher(check.request()));
       results.push({ name: check.name, ok: failure === null, detail: failure ?? "ok" });
