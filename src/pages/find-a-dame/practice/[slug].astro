@@ -1,15 +1,14 @@
 ---
 import PracticeMap from "../../../components/PracticeMap.astro";
 import BaseLayout from "../../../layouts/BaseLayout.astro";
-import { directory } from "../../../directory/store";
+import { directoryPractice } from "../../../directory/store";
 import { db, demo, enabled } from "../../../directory/db";
 import { labels } from "../../../directory/types";
 import { previewDetails } from "../../../directory/sample";
 import { details } from "../../../directory/community";
 import CommunityForm from "../../../components/community/CommunityForm.astro";
 
-const {practices,checkedAt}=await directory();
-const practice=practices.find(p=>p.id===Astro.params.slug);
+const {practice,checkedAt}=await directoryPractice(Astro.params.slug!);
 if (!practice) return new Response("Practice unavailable. Visit /find-a-dame for the current directory.",{status:404,headers:{"X-Robots-Tag":"noindex"}});
 const p=practice;
 const info = demo && p.id==="sample-melbourne" ? previewDetails : demo && !import.meta.env.DEV ? {reviews:[],prices:[],description:"",logo:""} : await details(await db(),p.id);

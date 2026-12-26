@@ -135,8 +135,9 @@ export async function details(db: D1Database, practiceId: string) {
 export async function summary(
   db: D1Database,
   practices: Practice[],
+  id?: string,
 ): Promise<Practice[]> {
-  const groups = await published(db);
+  const groups = await published(db, id);
   return practices.map((p) => {
     const group = groups.get(p.id);
     const reviews = group?.reviews ?? [];

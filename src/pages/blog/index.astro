@@ -1,13 +1,8 @@
 ---
-import { getEmDashCollection } from "emdash";
 import ListLayout from "../../layouts/ListLayout.astro";
-import { attachMeta } from "../../utils/meta";
+import { postCards } from "../../utils/postCards";
 
-const { entries } = await getEmDashCollection("posts", {
-    status: "published",
-    orderBy: { published_at: "desc" },
-});
-const posts = entries.map((p) => attachMeta(p));
+const posts = await postCards(Astro.request);
 ---
 
 <ListLayout

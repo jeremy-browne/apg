@@ -1,16 +1,12 @@
 ---
-import { getEmDashCollection } from "emdash";
 import { Icon } from "astro-icon/components";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import Card from "../components/content/Card.astro";
 import { trainingStages } from "../utils/training";
-import { attachMeta } from "../utils/meta";
+import { postCards } from "../utils/postCards";
 
-const { entries } = await getEmDashCollection("posts", {
-    status: "published",
-    orderBy: { published_at: "desc" },
-});
-const latest = entries.slice(0, 3).map(attachMeta);
+const entries = await postCards(Astro.request);
+const latest = entries.slice(0, 3);
 const bySlug = new Map(entries.map(p => [p.data.slug ?? p.id, p]));
 const photo = "/images/blog/20260511_171912.webp";
 const stages = trainingStages.map(stage => ({ ...stage, links: stage.links.filter(([slug]) => bySlug.has(slug)) }))

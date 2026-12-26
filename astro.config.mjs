@@ -2,6 +2,7 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig, fontProviders, sessionDrivers } from "astro/config";
 import cloudflare from "@astrojs/cloudflare";
+import { cacheCloudflare } from "@astrojs/cloudflare/cache";
 import { d1, r2 } from "@emdash-cms/cloudflare";
 import tailwindcss from "@tailwindcss/vite";
 import icon from "astro-icon";
@@ -73,6 +74,8 @@ export default defineConfig({
     ...(isDev ? { session: { driver: sessionDrivers.fs({base:".astro/dev-sessions"}) } } : {}),
     adapter: isDev ? undefined : cloudflare(),
     site: siteUrl,
+    // Only pages listed in src/utils/pageCache.ts are kept. Everything else is sent as no-store.
+    cache: { provider: cacheCloudflare() },
 
     fonts: [
       {

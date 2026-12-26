@@ -3,17 +3,18 @@ import { Icon } from "astro-icon/components";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { directory } from "../../directory/store";
 import { labels, type Category } from "../../directory/types";
-import { point } from "../../components/finder/search";
+import { listing, profile } from "../../components/finder/listing";
 import "../../components/finder/finder.css";
 
 const { practices, checkedAt } = await directory();
 const countries = new Intl.DisplayNames("en-AU", {type: "region"});
-const countryName = (code:string) => /^[A-Z]{2}$/.test(code) ? countries.of(code) : code;
 const codes = [...new Set(practices.map(p => p.country))].sort();
+const names = new Map(codes.map(code => [code, /^[A-Z]{2}$/.test(code) ? countries.of(code) : code]));
+const countryName = (code:string) => names.get(code) ?? code;
 const available = new Set(practices.flatMap(p => p.categories));
 const types = (Object.keys(labels) as Category[]).filter(t => available.has(t));
-const profile = (id:string) => "/find-a-dame/practice/" + encodeURIComponent(id);
-const items = practices.slice().sort((a,b) => a.name.localeCompare(b.name, "en-AU"));
+const { compare } = new Intl.Collator("en-AU");
+const items = practices.slice().sort((a,b) => compare(a.name, b.name));
 const schema = items.length ? [{ "@type": "ItemList", itemListElement: items.map((item, i) => ({
     "@type": "ListItem", position: i + 1, url: new URL(profile(item.id), Astro.site).href
 })) }] : [];
@@ -84,27 +85,10 @@ const schema = items.length ? [{ "@type": "ItemList", itemListElement: items.map
                     <button type="button" class="plain" id="view-all" hidden>View all {items.length}</button>
                 </div>
                 <p id="order-note"></p>
+                <div hidden><Icon name="lucide:arrow-right" /><Icon name="lucide:map-pin" /></div>
                 <div id="matches" role="region" aria-label="Matching practices" tabindex="0">
                     <p id="empty" hidden></p>
-                    {items.map(p =>
-                        <article data-practice={p.id} data-directory-event="impression">
-                            <div class="result-meta">
-                                <strong class="paid" hidden>Sponsored</strong>
-                                {p.categories.some(t => t !== "OPTEC") && <span>{p.categories.filter(t => t !== "OPTEC").join(" · ")}</span>}
-                                {p.categories.includes("OPTEC") && <span class="testing-label">{labels.OPTEC}{p.categories.length === 1 && " only"}</span>}
-                                <span class="km"></span>
-                            </div>
-                            <h3><a href={profile(p.id)} data-directory-event="profile" data-practice={p.id}>{p.name}</a></h3>
-                            {p.examiners.length > 0 && <p>{p.examiners.map(e=>e.displayName || e.name).filter(name=>name!==p.name).join(", ")}</p>}
-                            <p>{[p.address,p.city,p.state,p.postcode,countryName(p.country)].filter(Boolean).join(", ")}</p>
-                            {p.reviewCount && p.rating ? <p>Service rating {p.rating.toFixed(1)}/5 ({p.reviewCount} {p.reviewCount===1?"review":"reviews"})</p> : null}
-                            {p.prices?.[0] && <p>{p.prices[0].service} · {new Intl.NumberFormat("en-AU",{style:"currency",currency:p.prices[0].currency,currencyDisplay:"code"}).format(p.prices[0].amount)} · {p.prices[0].source==="practice"?"Practice confirmed":"Community reported"} {p.prices[0].date}</p>}
-                            <div class="result-links">
-                                <a href={profile(p.id)} data-directory-event="profile" data-practice={p.id}>View practice <Icon name="lucide:arrow-right" /></a>
-                                {point(p) ? <button type="button" hidden class="plain locate"><Icon name="lucide:map-pin" />Show on map</button> : <span>List only</span>}
-                            </div>
-                        </article>
-                    )}
+                    <Fragment set:html={items.map(p => listing(p, countryName(p.country))).join("")} />
                 </div>
             </div>
             <div class="map-frame" hidden>
