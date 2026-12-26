@@ -114,10 +114,10 @@ const schema = items.length ? [{ "@type": "ItemList", itemListElement: items.map
         </div>
         <div class="source-note" id="coverage">
             <p>Practices without a map pin still appear in the list unless you filter by distance or map area. Some testing facilities are not CASA-accredited examiners.
-                {checkedAt && <> Last checked {new Date(checkedAt).toLocaleDateString("en-AU",{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"})}.</>}
+                {checkedAt && <> Last imported {new Date(checkedAt).toLocaleDateString("en-AU",{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"})}.</>}
             </p>
             {missing.length > 0 && <p>Currently unavailable here: {missing.map(t => labels[t]).join(", ")}.</p>}
-            <p>Check the <a href="https://www.casa.gov.au/licences-and-certificates/aviation-medicals/get-your-medical-certificate/medical-and-eye-examiners">official CASA directory</a> for the latest listings.</p>
+            <p>Adapted from the <a href="https://www.casa.gov.au/licences-and-certificates/aviation-medicals/get-your-medical-certificate/medical-and-eye-examiners">Civil Aviation Safety Authority directory</a> under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. We group examiners by practice and add map pins.</p>
             <a href="/find-a-dame/advertise">Promote your practice</a>
         </div>
         {locations.length > 0 && <nav aria-label="Browse by location" class="mt-10">

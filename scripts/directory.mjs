@@ -127,6 +127,15 @@ switch (command) {
   case "fetch":
     exportCsv(await fetchCasa(input ? await load(input) : []));
     break;
+  case "preview": {
+    const practices = await load(input);
+    validateImport(practices, []);
+    if (practices.some(p => p.id.startsWith("sample-")))
+      throw Error("Do not mix example practices into a CASA preview.");
+    // Only the public fields accepted by parseCsv, never the raw import or notes.
+    console.log(JSON.stringify({ checkedAt: new Date().toISOString(), practices }));
+    break;
+  }
   case "check": {
     const practices = await load(input);
     validateImport(practices, source ? await load(source) : []);
@@ -142,6 +151,6 @@ switch (command) {
   }
   default:
     throw Error(
-      "Use verify folder snapshot.csv | audit folder | pages folder [previous.csv] | page saved.html | fetch [previous.csv] | check snapshot.csv [previous.csv] | geocode snapshot.csv addresses.csv",
+      "Use preview snapshot.csv | verify folder snapshot.csv | audit folder | pages folder [previous.csv] | page saved.html | fetch [previous.csv] | check snapshot.csv [previous.csv] | geocode snapshot.csv addresses.csv",
     );
 }

@@ -4,7 +4,18 @@
 
 Run `npm ci`, `npm test`, `npx astro check`, `npm run build` and `npm run dev`. Open /find-a-dame. Development uses an ephemeral Miniflare D1 with both migrations and synthetic practices. Restarting resets local moderation data. To review a private CSV locally, set DIRECTORY_LOCAL_CSV to its absolute path before starting dev. Keep the file outside public and version control. Submissions, real emails and scheduled changes are disabled in dev. For a sample priced listing use /find-a-dame/practice/sample-melbourne with no CSV selected.
 
-Cloudflare non-main builds must supply WORKERS_CI_BRANCH with the branch name at build time. They use read-only examples with no directory D1 access or new admin plugin registration. Confirm the preview footnote, noindex header, disabled submissions and absent /directory-admin access. Worker Previews share their own CMS D1, session KV and media bucket configured in the previews block. Preview D1 contains a snapshot of published articles. Public media links redirect to the main site. Never copy production accounts, drafts, secrets or the private directory candidate into previews.
+Cloudflare non-main builds must supply WORKERS_CI_BRANCH with the branch name at build time. They read a branch-specific directory snapshot from the preview R2 bucket, falling back to examples when no snapshot exists. They have no directory D1 access or new admin plugin registration. Confirm the preview footnote, noindex header, disabled submissions and absent /directory-admin access. Worker Previews share their own CMS D1, session KV and media bucket configured in the previews block. Preview D1 contains a snapshot of published articles. Public media links redirect to the main site.
+
+Preview URLs are public. Keep raw imports, review notes, accounts, drafts and secrets out of previews. After checking the candidate against the source pages as described in [the import guide](directory-import.md), export only the finder records. From the repo in PowerShell 7.4+, set `$candidate` to the absolute path of the reviewed CSV and run the following for the aviation-medical-directory branch.
+
+```powershell
+$snapshot = Join-Path $env:TEMP "apg-directory-preview.json"
+node --experimental-strip-types scripts/directory.mjs preview $candidate > $snapshot
+if ($LASTEXITCODE) { throw "Preview validation failed" }
+npx wrangler r2 object put apg-preview-media/directory-preview/aviation-medical-directory.json --remote --file $snapshot --content-type application/json
+```
+
+The object key uses the URL-encoded branch name. Replacing the object updates subsequent requests without a rebuild. Removing it restores examples. Compare /api/examiners with the exported file after uploading and check the finder, region pages and practice profiles. The production directory continues to use its own D1 publishing workflow.
 
 To reproduce the preview upload, set WORKERS_CI_BRANCH to the feature branch, run `npm run build`, check the generated `dist/server/wrangler.json` previews block for the dedicated SESSION namespace ID, then run `npx wrangler preview`. Check /api/health for the read-only preview scope. Form handlers, newsletter secrets and the production sitemap are tested on production only.
 

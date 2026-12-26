@@ -158,7 +158,12 @@ export default defineConfig({
     },
 
     vite: {
-      define: { __DIRECTORY_PREVIEW__: JSON.stringify(isBranchPreview) },
+      define: {
+        __DIRECTORY_PREVIEW__: JSON.stringify(isBranchPreview),
+        __DIRECTORY_PREVIEW_KEY__: JSON.stringify(isBranchPreview
+          ? "directory-preview/" + encodeURIComponent(process.env.WORKERS_CI_BRANCH ?? "") + ".json"
+          : ""),
+      },
       plugins: [tailwindcss()],
       resolve: {
         alias: {

@@ -1,7 +1,7 @@
-import type { D1Database } from "@cloudflare/workers-types";
+import type { D1Database, R2Bucket } from "@cloudflare/workers-types";
 import { env } from "cloudflare:workers";
 import { readSnapshot } from "./storage";
-import { samples } from "./sample";
+import { previewSnapshot } from "./preview";
 
 export const demo = import.meta.env.DEV || __DIRECTORY_PREVIEW__;
 export const published = () => demo || env.DIRECTORY_PUBLIC === "1";
@@ -17,7 +17,12 @@ export async function db(): Promise<D1Database> {
   if (__DIRECTORY_PREVIEW__ || !env.DB) throw new Error("Directory storage unavailable.");
   return env.DB as D1Database;
 }
+export async function directorySnapshot() {
+  if (__DIRECTORY_PREVIEW__ && !import.meta.env.DEV) {
+    return previewSnapshot(env.MEDIA as R2Bucket, __DIRECTORY_PREVIEW_KEY__);
+  }
+  return readSnapshot(await db());
+}
 export async function rawPractices() {
-  if (__DIRECTORY_PREVIEW__ && !import.meta.env.DEV) return samples;
-  return (await readSnapshot(await db())).practices;
+  return (await directorySnapshot()).practices;
 }
