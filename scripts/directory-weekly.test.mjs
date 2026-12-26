@@ -48,6 +48,28 @@ test("exclusions persist, missing evidence and missing public contact block expo
   assert.throws(() => publishable(source, decisions), /map evidence/);
 });
 
+test("a decision can keep, replace or clear the source website", async () => {
+  const source = await inventory(page('<p class="field--name-field-website">https://dead.example/</p>'));
+  const { decisions, pending: [id] } = prepare(source);
+  Object.assign(decisions[id], { action: "list", reason: "Phone enquiries", evidence: "Phone" });
+  const website = () => parseCsv(publishable(source, decisions))[0].website;
+  assert.equal(website(), "https://dead.example/");
+  decisions[id].website = "https://clinic.example/";
+  assert.equal(website(), "https://clinic.example/");
+  decisions[id].website = null;
+  assert.equal(website(), undefined);
+  // The cleared value survives the JSON file and the next unchanged week.
+  const next = prepare(source, JSON.parse(JSON.stringify(decisions)));
+  assert.deepEqual(next.pending, []);
+  assert.equal(parseCsv(publishable(source, next.decisions))[0].website, undefined);
+  assert.equal(source[id].site.website, "https://dead.example/");
+  // Another public contact is still required.
+  delete source[id].site.phone;
+  assert.throws(() => publishable(source, decisions), /Missing public contact/);
+  decisions[id].booking = "https://clinic.example/book";
+  assert.equal(website(), undefined);
+});
+
 test("rejected contacts stay blocked and withdrawal approval cannot bypass loss checks", async () => {
   await assert.rejects(inventory(page("", "")), /Empty/);
   const source = await inventory(async () =>
