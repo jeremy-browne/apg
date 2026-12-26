@@ -1,4 +1,4 @@
-import { regions } from "../../directory/regions";
+import { regions, states } from "../../directory/regions";
 import type { Practice, Category } from "../../directory/types";
 import { findPractices, normalise, point, type Location, type Point, type Area } from "./search";
 import type { Map as MapView, GeoJSONSource } from "maplibre-gl";
@@ -30,10 +30,15 @@ let results: ReturnType<typeof findPractices> = [];
 const pane = document.querySelector<HTMLElement>(".directory-pane")!;
 const mapFrame = document.querySelector<HTMLElement>(".map-frame")!;
 
-function view(showMap: boolean) {
+function view(showMap: boolean, remember = true) {
   pane.classList.toggle("show-map", showMap);
   get("list-view").setAttribute("aria-pressed", String(!showMap));
   get("map-view").setAttribute("aria-pressed", String(showMap));
+  if (remember) {
+    const url = new URL(location.href);
+    url.searchParams.set("view", showMap ? "map" : "list");
+    history.replaceState(history.state, "", url);
+  }
   if (showMap && map) {
     map.resize();
     fit();
@@ -104,21 +109,25 @@ function clearCard() {
   pane.querySelector("article.selected")?.classList.remove("selected");
 }
 function updateRegions() {
-  const states = records
-    .filter((p) => !country.value || country.value === p.country)
+  const scope = country.value || "AU";
+  const options = records
+    .filter((p) => scope === p.country)
     .map((p) => p.state)
     .filter(Boolean);
+  const domestic = scope === "AU";
+  region.setAttribute("aria-label", domestic ? "Browse by state or territory" : "Browse by region");
   region.replaceChildren(
-    new Option("All states and territories", ""),
-    ...[...new Set(states)].sort().map((v) => new Option(v, v)),
+    new Option(domestic ? "Browse by state" : "All regions", ""),
+    ...[...new Set(options)].sort().map(v => new Option(domestic ? states[v] || v : v, v)),
   );
+  region.hidden = !options.length;
 }
 function render() {
   clearCard();
   const categories = types.filter((c) => c.checked).map((c) => c.value as Category);
   const filters = {
     categories,
-    country: country.value,
+    country: country.value || (region.value ? "AU" : ""),
     state: region.value,
     text: town || opening || locality ? "" : search.value,
     radius: Number(radius.value),
@@ -128,9 +137,12 @@ function render() {
   };
   results = findPractices(opening ? [opening] : (locality?.practices ?? records), filters, rotation);
   const params = new URLSearchParams();
+  const selectedView = new URLSearchParams(location.search).get("view");
+  if (selectedView === "list" || selectedView === "map") params.set("view", selectedView);
   if (opening) params.set("practice", opening.id);
   if (locality) params.set("location", locality.slug);
-  if (!opening && categories.join() !== "DAME,DAME2") params.set("types", categories.join());
+  const allTypes = categories.length === types.length;
+  if (!opening && categories.join() !== "DAME,DAME2") params.set("types", allTypes ? "all" : categories.join());
   if (country.value) params.set("country", country.value);
   if (region.value) params.set("state", region.value);
   if (fees.checked) params.set("fees", "1");
@@ -140,8 +152,10 @@ function render() {
   const url = location.pathname + (params.size ? "?" + params : "");
   if (location.pathname + location.search !== url) history.replaceState(history.state, "", url);
   const extra =
-    types.slice(3).filter((t) => t.checked).length +
-    [country.value, region.value, fees.checked].filter(Boolean).length;
+    (allTypes ? 0 : types.slice(3).filter((t) => t.checked).length) +
+    [country.value, fees.checked].filter(Boolean).length;
+  get("toggle-types").textContent = allTypes ? "Clear all types" : "Select all types";
+  get("view-all").hidden = !records.length || (allTypes && results.length === records.length);
   get("filters-button").querySelector("span")!.textContent = extra
     ? "More filters (" + extra + ")"
     : "More filters";
@@ -230,23 +244,22 @@ if (opening) {
 }
 form.addEventListener(
   "input",
-  () => {
+  (e) => {
+    if (opening && e.target !== search) search.value = "";
     opening = undefined;
   },
   true,
 );
-form.addEventListener("reset", () => {
-  opening = undefined;
-});
 near.addEventListener("click", () => {
   opening = undefined;
 });
-if (params.has("types")) types.forEach((c) => (c.checked = params.get("types")!.split(",").includes(c.value)));
+if (params.has("types")) types.forEach((c) => (c.checked = params.get("types") === "all" || params.get("types")!.split(",").includes(c.value)));
 country.value = params.get("country") ?? "";
 updateRegions();
 region.value = params.get("state") ?? "";
 fees.checked = params.get("fees") === "1";
 form.hidden = false;
+view(params.get("view") === "map" || (!mobile.matches && params.get("view") !== "list"), false);
 fetch("/locations.json")
   .then((r) => r.json())
   .then((data: Location[]) => {
@@ -315,14 +328,35 @@ form.onchange = (e) => {
   if (e.target === country || e.target === region) area = undefined;
   render();
 };
-form.onreset = () =>
-  queueMicrotask(() => {
-    stopOrigin();
-    area = undefined;
-    updateRegions();
-    render();
-    fit();
-  });
+function resetFilters(allTypes: boolean) {
+  opening = undefined;
+  stopOrigin();
+  area = undefined;
+  country.value = search.value = "";
+  updateRegions();
+  fees.checked = false;
+  types.forEach(t => (t.checked = allTypes || t.defaultChecked));
+  get("places").hidden = true;
+  render();
+}
+form.onreset = (e) => {
+  e.preventDefault();
+  resetFilters(false);
+};
+get("view-all").onclick = () => {
+  view(false);
+  resetFilters(true);
+  matches.focus({ preventScroll: true });
+};
+get("toggle-types").onclick = () => {
+  const checked = !types.every(t => t.checked);
+  types.forEach(t => (t.checked = checked));
+  if (opening) {
+    opening = undefined;
+    search.value = "";
+  }
+  render();
+};
 get("map-view").onclick = () => view(true);
 get("list-view").onclick = () => view(false);
 get("clear-area").onclick = () => {
@@ -341,7 +375,6 @@ render();
 
 async function loadMap() {
   mapFrame.hidden = false;
-  document.querySelector<HTMLElement>(".view-choice")!.hidden = false;
   const ml = await import("maplibre-gl");
   ml.setWorkerUrl(workerUrl);
   const dark = document.documentElement.classList.contains("dark");
@@ -419,10 +452,10 @@ async function loadMap() {
       if (!button || !position) continue;
       button.hidden = false;
       button.onclick = () => {
-        if (mobile.matches) {
+        if (!pane.classList.contains("show-map")) {
           view(true);
-          mapFrame.scrollIntoView({ block: "center" });
         }
+        mapFrame.scrollIntoView({ block: "nearest" });
         m.easeTo({
           center: position,
           zoom: 14,

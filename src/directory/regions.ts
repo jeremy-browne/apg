@@ -1,6 +1,6 @@
 import type { Practice } from "./types.ts";
 
-const states: Record<string, string> = {
+export const states: Record<string, string> = {
   ACT: "Australian Capital Territory",
   NSW: "New South Wales",
   NT: "Northern Territory",

@@ -1,5 +1,4 @@
 ---
-import { published } from "../../directory/db";
 import Link from "../ui/link/Link.astro";
 import ThemeIcon from "../ui/ThemeIcon.astro";
 import { header as headerNavLinks } from "../../site.config";
@@ -25,7 +24,7 @@ import { Icon } from "astro-icon/components";
             <!-- Desktop nav links -->
             <div class="hidden lg:flex lg:items-center lg:space-x-8">
                 {
-                    headerNavLinks.filter(item => item.url !== "/find-a-dame" || published()).map((item) => (
+                    headerNavLinks.map((item) => (
                         <Link variant="animated-underline" href={item.url}>
                             {item.name}
                         </Link>
@@ -78,7 +77,7 @@ import { Icon } from "astro-icon/components";
                 class="pointer-events-auto flex flex-col space-y-1 border-b border-neutral-200 bg-white px-2 pt-2 pb-3 lg:hidden dark:border-neutral-700 dark:bg-neutral-900"
             >
                 {
-                    headerNavLinks.filter(item => item.url !== "/find-a-dame" || published()).map((item) => (
+                    headerNavLinks.map((item) => (
                         <Link
                             variant="animated-underline"
                             href={item.url}

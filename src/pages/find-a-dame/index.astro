@@ -49,13 +49,19 @@ const schema = items.length ? [{ "@type": "ItemList", itemListElement: items.map
                         <input type="checkbox" name="type" value={t} checked={t !== "DAO"} />{t}
                     </label>
                 )}
+                <select id="region" aria-label="Browse by state or territory"></select>
                 <button type="button" id="filters-button" aria-expanded="false" aria-controls="extras">
                     <Icon name="lucide:sliders-horizontal" /><span>More filters</span>
                 </button>
                 <button type="reset" class="plain">Reset</button>
+                <div class="view-choice" role="group" aria-label="Results view">
+                    <button type="button" id="list-view" aria-pressed="true"><Icon name="lucide:list" />List</button>
+                    <button type="button" id="map-view" aria-pressed="false"><Icon name="lucide:map" />Map</button>
+                </div>
             </div>
             <div id="extras" hidden>
                 <p><strong>DAME</strong> covers aviation medical examiners. <strong>DAME2</strong> indicates a delegation. <strong>DAO</strong> covers aviation ophthalmologists. Select any combination.</p>
+                <button type="button" id="toggle-types" class="plain">Select all types</button>
                 <div class="extra-types">
                     {types.filter(t => !["DAME","DAME2","DAO"].includes(t)).map(t =>
                         <label><input type="checkbox" name="type" value={t} /> {labels[t]}</label>
@@ -66,19 +72,17 @@ const schema = items.length ? [{ "@type": "ItemList", itemListElement: items.map
                         <option value="">All countries</option>
                         {codes.map(c => <option value={c}>{countryName(c)}</option>)}
                     </select>
-                    <select id="region" aria-label="State or territory"><option value="">All states and territories</option></select>
                     <label><input type="checkbox" id="fees" /> Published prices only</label>
                 </div>
             </div>
         </form>
         <noscript>All practices are listed below. Enable JavaScript for filters and the interactive map.</noscript>
-        <div class="view-choice" hidden>
-            <button type="button" id="list-view" aria-pressed="true"><Icon name="lucide:list" />List</button>
-            <button type="button" id="map-view" aria-pressed="false"><Icon name="lucide:map" />Map</button>
-        </div>
         <div class="directory-pane">
             <div class="results">
-                <h2 id="match-count" aria-live="polite">{items.length} practices</h2>
+                <div class="results-title">
+                    <h2 id="match-count" aria-live="polite">{items.length} practices</h2>
+                    <button type="button" class="plain" id="view-all" hidden>View all {items.length}</button>
+                </div>
                 <p id="order-note"></p>
                 <div id="matches" role="region" aria-label="Matching practices" tabindex="0">
                     <p id="empty" hidden></p>
