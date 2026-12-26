@@ -1,0 +1,133 @@
+---
+import { Icon } from "astro-icon/components";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { directory } from "../../directory/store";
+import { labels, type Category } from "../../directory/types";
+import { point } from "../../components/finder/search";
+import "../../components/finder/finder.css";
+
+const { practices, checkedAt } = await directory();
+const countries = new Intl.DisplayNames("en-AU", {type: "region"});
+const countryName = (code:string) => /^[A-Z]{2}$/.test(code) ? countries.of(code) : code;
+const codes = [...new Set(practices.map(p => p.country))].sort();
+const available = new Set(practices.flatMap(p => p.categories));
+const types = (Object.keys(labels) as Category[]).filter(t => available.has(t));
+const profile = (id:string) => "/find-a-dame/practice/" + encodeURIComponent(id);
+const items = practices.slice().sort((a,b) => a.name.localeCompare(b.name, "en-AU"));
+const schema = items.length ? [{ "@type": "ItemList", itemListElement: items.map((item, i) => ({
+    "@type": "ListItem", position: i + 1, url: new URL(profile(item.id), Astro.site).href
+})) }] : [];
+---
+<BaseLayout title="Find a DAME | CASA aviation medical examiner map | Aussie Pilot Guide"
+    description="Search aviation medical examiners, eye examiners and colour vision testing facilities by location. Compare nearby DAMEs, DAME2s and published fees." {schema}>
+    <div class="finder">
+        <div class="finder-intro">
+            <div>
+                <h1>Find a DAME</h1>
+                <p>Search aviation medical examiners, specialists and testing facilities.</p>
+            </div>
+            <a href="/find-a-dame/about"><Icon name="lucide:info" /> About the directory</a>
+        </div>
+
+        <form id="finder-filters" hidden autocomplete="off">
+            <div class="location-row">
+                <div class="location-box">
+                    <Icon name="lucide:search" />
+                    <input type="search" id="place" placeholder="Suburb, postcode or name" aria-label="Suburb, postcode, practice or examiner" aria-controls="places" maxlength="120" />
+                    <div id="places" hidden></div>
+                </div>
+                <button type="button" id="near"><Icon name="lucide:locate-fixed" /> Use my location</button>
+                <select title="Select a nearby suburb or use your location to filter by distance" aria-label="Maximum distance" id="radius" disabled>
+                    <option value="">Any distance</option>
+                    {[10,25,50,100,250].map(n => <option value={n}>Within {n} km</option>)}
+                </select>
+            </div>
+            <div id="origin-note" role="status"></div>
+            <div class="filter-row">
+                {(["DAME","DAME2","DAO"] as const).filter(t => available.has(t)).map(t =>
+                    <label class="type-option" title={labels[t]}>
+                        <input type="checkbox" name="type" value={t} checked={t !== "DAO"} />{t}
+                    </label>
+                )}
+                <select id="region" aria-label="Browse by state or territory"></select>
+                <button type="button" id="filters-button" aria-expanded="false" aria-controls="extras">
+                    <Icon name="lucide:sliders-horizontal" /><span>More filters</span>
+                </button>
+                <button type="reset" class="plain">Reset</button>
+                <div class="view-choice" role="group" aria-label="Results view">
+                    <button type="button" id="list-view" aria-pressed="true"><Icon name="lucide:list" />List</button>
+                    <button type="button" id="map-view" aria-pressed="false"><Icon name="lucide:map" />Map</button>
+                </div>
+            </div>
+            <div id="extras" hidden>
+                <p><strong>DAME</strong> covers aviation medical examiners. <strong>DAME2</strong> indicates a delegation. <strong>DAO</strong> covers aviation ophthalmologists. Select any combination.</p>
+                <button type="button" id="toggle-types" class="plain">Select all types</button>
+                <div class="extra-types">
+                    {types.filter(t => !["DAME","DAME2","DAO"].includes(t)).map(t =>
+                        <label><input type="checkbox" name="type" value={t} /> {labels[t]}</label>
+                    )}
+                </div>
+                <div class="refine">
+                    <select id="country" aria-label="Country">
+                        <option value="">All countries</option>
+                        {codes.map(c => <option value={c}>{countryName(c)}</option>)}
+                    </select>
+                    <label><input type="checkbox" id="fees" /> Published prices only</label>
+                </div>
+            </div>
+        </form>
+        <noscript>All practices are listed below. Enable JavaScript for filters and the interactive map.</noscript>
+        <div class="directory-pane">
+            <div class="results">
+                <div class="results-title">
+                    <h2 id="match-count" aria-live="polite">{items.length} practices</h2>
+                    <button type="button" class="plain" id="view-all" hidden>View all {items.length}</button>
+                </div>
+                <p id="order-note"></p>
+                <div id="matches" role="region" aria-label="Matching practices" tabindex="0">
+                    <p id="empty" hidden></p>
+                    {items.map(p =>
+                        <article data-practice={p.id} data-directory-event="impression">
+                            <div class="result-meta">
+                                <strong class="paid" hidden>Sponsored</strong>
+                                {p.categories.some(t => t !== "OPTEC") && <span>{p.categories.filter(t => t !== "OPTEC").join(" · ")}</span>}
+                                {p.categories.includes("OPTEC") && <span class="testing-label">{labels.OPTEC}{p.categories.length === 1 && " only"}</span>}
+                                <span class="km"></span>
+                            </div>
+                            <h3><a href={profile(p.id)} data-directory-event="profile" data-practice={p.id}>{p.name}</a></h3>
+                            {p.examiners.length > 0 && <p>{p.examiners.map(e=>e.displayName || e.name).filter(name=>name!==p.name).join(", ")}</p>}
+                            <p>{[p.address,p.city,p.state,p.postcode,countryName(p.country)].filter(Boolean).join(", ")}</p>
+                            {p.reviewCount && p.rating ? <p>Service rating {p.rating.toFixed(1)}/5 ({p.reviewCount} {p.reviewCount===1?"review":"reviews"})</p> : null}
+                            {p.prices?.[0] && <p>{p.prices[0].service} · {new Intl.NumberFormat("en-AU",{style:"currency",currency:p.prices[0].currency,currencyDisplay:"code"}).format(p.prices[0].amount)} · {p.prices[0].source==="practice"?"Practice confirmed":"Community reported"} {p.prices[0].date}</p>}
+                            <div class="result-links">
+                                <a href={profile(p.id)} data-directory-event="profile" data-practice={p.id}>View practice <Icon name="lucide:arrow-right" /></a>
+                                {point(p) ? <button type="button" hidden class="plain locate"><Icon name="lucide:map-pin" />Show on map</button> : <span>List only</span>}
+                            </div>
+                        </article>
+                    )}
+                </div>
+            </div>
+            <div class="map-frame" hidden>
+                <div id="finder-map" aria-label="Map of matching practices"></div>
+                <button id="fit-results" type="button" aria-label="Zoom to all matching practices" title="Zoom to all matching practices" hidden>
+                    <Icon name="lucide:scan" />
+                </button>
+                <button id="area" hidden>Search this area</button>
+                <button id="clear-area" hidden>Clear map filter</button>
+                <p id="map-status" role="status">Loading map…</p>
+                <div id="selected" hidden></div>
+            </div>
+        </div>
+        <div class="source-note" id="coverage">
+            <p>Distance and map area filters hide practices without a map pin.</p>
+            <p>Adapted from the <a href="https://www.casa.gov.au/licences-and-certificates/aviation-medicals/get-your-medical-certificate/medical-and-eye-examiners">Civil Aviation Safety Authority directory</a> under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+                {checkedAt && <>{" "}<span class="import-date">Last imported {new Date(checkedAt).toLocaleDateString("en-AU",{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"})}.</span></>}
+            </p>
+            <a href="/find-a-dame/advertise">Promote your practice</a>
+        </div>
+        <script id="finder-data" type="application/json" is:inline set:html={JSON.stringify(items).replace(/</g, "\\u003c")} />
+    </div>
+    <script>
+        import "../../components/finder/finder";
+    </script>
+</BaseLayout>

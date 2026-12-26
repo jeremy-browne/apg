@@ -1,0 +1,28 @@
+<span hidden id="directory-metrics"></span>
+<script>
+  if (document.getElementById("directory-metrics")) {
+    const send = (el: HTMLElement) => {
+      const { practice: practiceId, directoryEvent: event } = el.dataset;
+      if (practiceId && event) void fetch("/api/directory-event", {
+        method:"POST", keepalive:true, headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({practiceId,event})
+      }).catch(()=>{});
+    };
+    document.addEventListener("click",e=>{
+      const el=e.target instanceof Element && e.target.closest<HTMLElement>("[data-directory-event]");
+      if (el && el.dataset.directoryEvent!=="impression") send(el);
+    });
+    if ("IntersectionObserver" in window) {
+      const seen = new Set<string>();
+      const observer=new IntersectionObserver(entries=>{
+        for (const {target, isIntersecting} of entries) {
+          if (!isIntersecting || !(target instanceof HTMLElement)) continue;
+          observer.unobserve(target);
+          const id=target.dataset.practice;
+          if (id && !seen.has(id)) { seen.add(id); send(target); }
+        }
+      },{threshold:.5});
+      document.querySelectorAll('[data-directory-event="impression"]').forEach(el=>observer.observe(el));
+    }
+  }
+</script>

@@ -1,0 +1,31 @@
+---
+interface Props { lat:number; lng:number; name:string }
+const {lat,lng,name}=Astro.props;
+---
+<div id="practice-map" aria-label={"Map of "+name} data-lat={lat} data-lng={lng} class="h-64 w-full overflow-hidden rounded-lg"></div>
+<script>
+  import "maplibre-gl/dist/maplibre-gl.css";
+  import { mapStyle, syncMapTheme } from "./finder/mapTheme";
+  import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
+  const node=document.getElementById("practice-map");
+  async function initialise(container:HTMLElement) {
+    const ml=await import("maplibre-gl");
+    ml.setWorkerUrl(workerUrl);
+    const center:[number,number]=[Number(container.dataset.lng), Number(container.dataset.lat)];
+    const map=new ml.Map({
+      container,center,zoom:14,scrollZoom:false,
+      style:mapStyle()
+    });
+    syncMapTheme(map);
+    new ml.Marker({color:"#135882"}).setLngLat(center).addTo(map);
+    map.addControl(new ml.NavigationControl({showCompass:false}));
+    map.on("style.load",()=>{
+      if (container.hidden) {
+        container.hidden=false;
+        map.resize();
+      }
+    });
+    map.on("error",()=>{if (!map.isStyleLoaded()) container.hidden=true;});
+  }
+  if (node) initialise(node).catch(()=>node.hidden=true);
+</script>

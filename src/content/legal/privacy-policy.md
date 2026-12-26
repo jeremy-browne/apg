@@ -3,7 +3,7 @@ title: Privacy Policy
 description: >-
   Learn how Aussie Pilot Guide's website collects, uses, and protects your personal
   information.
-lastUpdated: 2025-08-01T03:24:00.000Z
+lastUpdated: 2026-12-26T00:00:00.000Z
 ogImage:
   src: >-
     https://res.cloudinary.com/dellp9a4z/image/upload/v1756758390/og-privacy-policy_eekzan.png
@@ -38,6 +38,14 @@ Anonymous performance data is gathered through Real User Measurements to help im
 
 A single short-lived cookie may be set to remember preferences or provide essential
 functionality. It expires quickly and is not used for tracking or advertising.
+
+## Aviation medical directory
+
+Location access is optional. Your browser calculates distance locally. We do not store precise device coordinates. Map providers receive your IP address and requests for the area displayed. Shared filter URLs may reveal search terms. Avoid entering sensitive information. We disable our general analytics scripts on directory pages.
+
+We use your email for verification, moderation, removal requests and practice enquiries. Resend delivers messages and Cloudflare provides hosting, abuse protection and storage. These providers may process data overseas. Your email is private. Approved comments, optional display name, ratings, visit month, pricing and price inclusions may be public. A listing interaction may reveal sensitive information. Do not submit medical details.
+
+We delete unconfirmed submissions after seven days. Removed and rejected records are purged once more than 90 days old. We retain approved submissions and contact details for ongoing verification and administration. We keep anonymous event counts for up to a year and temporary abuse prevention counters. You can request access, correction or deletion through [Contact](/contact).
 
 ## Changes to This Policy
 

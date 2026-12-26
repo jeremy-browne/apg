@@ -34,6 +34,7 @@ export const footer = [
         name: "Flight guides",
         url: "/blog",
       },
+      { name: "Find a DAME", url: "/find-a-dame" },
       {
         name: "About",
         url: "/about",

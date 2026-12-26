@@ -1,0 +1,112 @@
+---
+import TurnstileWidget from "../integrations/turnstile/TurnstileWidget.astro";
+import { contributions, endpoints, services, type Kind } from "../../directory/communityFields";
+import { enabled, demo } from "../../directory/db";
+interface Props { slug: string; initial?: Kind }
+const {slug,initial="review"} = Astro.props;
+const requested = Astro.url.searchParams.get("contribute") ?? initial;
+const selected = Object.hasOwn(contributions,requested) ? requested as Kind : "review";
+const active = enabled();
+---
+<section id="contribute" class="my-10 scroll-mt-24 rounded-xl bg-sky-50 p-5 sm:p-8 dark:bg-slate-800">
+  <h2 class="mb-4 text-2xl font-bold">Contribute to this listing</h2>
+  {!active && <p class="mb-4">{demo ? "Preview only. Submissions are disabled." : "Submissions are currently closed."}</p>}
+  {(active || demo) && (
+    <form method="post" action={"/api/"+endpoints[selected]} data-community data-requires-turnstile={active || undefined}>
+      <input type="hidden" name="practiceId" value={slug} />
+      <label>What would you like to do?
+        <select name="kind">
+          {Object.entries(contributions).map(([k,text])=><option value={k} selected={k===selected} data-endpoint={"/api/"+endpoints[k as Kind]}>{text}</option>)}
+        </select>
+      </label>
+      <fieldset data-kinds="review">
+        <legend>Rate your experience from 1 (poor) to 5 (excellent)</legend>
+        {Object.entries({booking:"Ease of booking",wait:"Waiting time",accessibility:"Accessibility"}).map(([key,title])=>(
+          <fieldset class="flex flex-wrap items-center gap-3">
+            <legend>{title}</legend>
+            {[1,2,3,4,5].map(n=><label class="flex cursor-pointer items-center gap-1 py-2"><input type="radio" name={key} value={n} required />{n}</label>)}
+          </fieldset>
+        ))}
+        <label>Display name (optional pseudonym)<input name="display" maxlength="50" autocomplete="off" /></label>
+        <label>Comments on booking, waiting or access (optional)<textarea name="comment" maxlength="750" rows="3"></textarea></label>
+        <p>We moderate comments before publishing. An approved review replaces your previous review at this practice.</p>
+      </fieldset>
+      <fieldset data-kinds="price">
+        <label>Price source
+          <select name="source"><option value="pilot">I paid this fee</option><option value="practice">I represent this verified practice</option></select>
+        </label>
+        <label>Service<select name="service">{services.map(s=><option>{s}</option>)}</select></label>
+        <div class="grid grid-cols-2 gap-3">
+          <label>Practice fee<input type="number" name="amount" step="0.01" min="0" max="9999999.99" required /></label>
+          <label>Currency<select name="currency">{Intl.supportedValuesOf("currency").map(c=><option selected={c==="AUD"}>{c}</option>)}</select></label>
+        </div>
+        <label>What did the fee include?<input name="inclusions" maxlength="180" placeholder="e.g. consultation only" /></label>
+        <p>Exclude CASA charges. For separate tests and other services, enter the name of the test or service.</p>
+      </fieldset>
+      <fieldset data-kinds="review price">
+        <label>Month of visit or quoted fee<input type="month" name="month" max={new Date().toISOString().slice(0,7)} required /></label>
+      </fieldset>
+      <fieldset data-kinds="claim sponsor">
+        <p>We verify representatives through independently sourced practice contacts. Sponsorship fees are agreed and invoiced manually. Payment has no effect on reviews.</p>
+        <label>Your name<input name="name" maxlength="100" required /></label>
+        <label>Practice role<input name="role" maxlength="100" required /></label>
+      </fieldset>
+      <fieldset data-kinds="claim sponsor report">
+        <label>Private message to the directory team<textarea name="message" maxlength="750" required rows="3"></textarea></label>
+      </fieldset>
+      <fieldset data-kinds="remove"><p>Use the email you reviewed with. Confirming removes your published and pending reviews for this practice.</p></fieldset>
+      <p><strong>Leave out diagnoses, medical results, treatment details and personal information about others.</strong></p>
+      <label>Email for confirmation (private)<input type="email" name="email" required maxlength="254" autocomplete="email" /></label>
+      <label class="flex items-start gap-3"><input type="checkbox" name="consent" value="yes" required class="mt-1 shrink-0" />
+        <span>I consent to processing this request and publication of approved ratings, comments, pseudonym and fees as described in the <a href="/legal/privacy-policy" class="underline">privacy policy</a>. I accept the <a href="/legal/terms-of-service" class="underline">terms</a>.</span>
+      </label>
+      {active && <TurnstileWidget action="directory" size="compact" />}
+      <button type="submit" disabled class="rounded-lg bg-sky-800 px-5 py-3 font-semibold text-white disabled:opacity-50">Send confirmation email</button>
+      <p role="status" aria-live="polite"></p>
+    </form>
+  )}
+</section>
+
+<script>
+  for (const form of document.querySelectorAll<HTMLFormElement>("form[data-community]")) {
+    const select = form.querySelector<HTMLSelectElement>("select[name=kind]")!;
+    const status = form.querySelector<HTMLElement>("[role=status]")!;
+    function update() {
+      for (const group of form.querySelectorAll<HTMLFieldSetElement>("fieldset[data-kinds]")) {
+        group.hidden=group.disabled=!group.dataset.kinds!.split(" ").includes(select.value);
+      }
+      form.action=select.selectedOptions[0].dataset.endpoint!;
+      status.textContent="";
+    }
+    update();
+    select.addEventListener("change",update);
+    form.addEventListener("submit",async ev=>{
+      ev.preventDefault();
+      if(!form.hasAttribute("data-requires-turnstile")) return;
+      const submit = form.querySelector("button")!;
+      submit.disabled=true;
+      status.textContent="Sending…";
+      try {
+        const result = await fetch(form.action,{method:"POST",body:new FormData(form)});
+        const {message} = await result.json();
+        status.textContent=message;
+        if (result.ok) {form.replaceChildren(status);return;}
+      } catch {status.textContent="Unable to send. Check your connection and try again.";}
+      const widgets=(window as any).turnstileWidgets;
+      const i=Array.from(document.querySelectorAll("form[data-requires-turnstile]")).indexOf(form);
+      form.querySelector(".ts-wrap")?.classList.remove("turnstile-container-collapsed");
+      (window as any).turnstile?.reset(widgets?.[i]?.id);
+    });
+  }
+</script>
+<style>
+  form { max-width:42rem; display:grid; gap:1rem; }
+  fieldset:not([hidden]) { min-width:0; }
+  fieldset[data-kinds]:not([hidden]) { display:grid; gap:1rem; }
+  legend { font-weight:600; margin-bottom:.5rem }
+  label, p { font-size:.94rem; line-height:1.5; }
+  input:not([type=radio],[type=checkbox]),select,textarea { display:block;width:100%;min-width:0; margin-top:.35rem;padding:.65rem;border:1px solid #94a3b8;border-radius:.4rem;background:white;color:#102b46; }
+  input[type=radio],input[type=checkbox] { height:1.125rem;width:1.125rem; }
+  :global(.dark) :is(select,textarea,input) { color-scheme:dark; }
+  :global(.dark) :is(input:not([type=radio],[type=checkbox]),select,textarea) {background:#102b46;color:white;}
+</style>

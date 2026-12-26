@@ -2,7 +2,7 @@
 draft: false
 title: Terms of Service
 description: Read the terms and conditions for using Aussie Pilot Guide's website and services.
-lastUpdated: 2025-08-01T03:20:00.000Z
+lastUpdated: 2026-12-26T00:00:00.000Z
 ogImage:
   src: >-
     https://res.cloudinary.com/dellp9a4z/image/upload/v1756758388/og-terms-of-service_l6gfoa.png
@@ -50,6 +50,12 @@ on any information provided.
 
 We may update these Terms from time to time. Continued use of the site constitutes
 acceptance of the revised terms.
+
+## Aviation medical directory
+
+We provide directory information only. Verify services, qualifications and prices with CASA and the practice. A listing or paid placement is not an endorsement. Sponsored placements are labelled. Read [how the directory works](/find-a-dame/about).
+
+Submit only genuine, first-hand service feedback or accurate fees you are entitled to share. Do not include health information, clinical recommendations, personal details of other people, incentives or abusive content. By submitting, you permit us to moderate and display approved content. We may reject or remove submissions, investigate reports and verify practice representatives. Contact us to dispute a listing or request removal.
 
 ## Contact
 
