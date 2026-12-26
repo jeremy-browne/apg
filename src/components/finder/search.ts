@@ -35,10 +35,41 @@ export function normalise(value: string) {
   return value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
 }
 
+function wordsOf(text: string): string[] {
+  return normalise(text).replace(/[.’']/g, "").match(/[\p{L}\p{N}]+/gu) ?? [];
+}
+
+const streetTypes = new Map([["road", "rd"], ["street", "st"], ["avenue", "ave"], ["highway", "hwy"]]);
+function matchesText(practice: Practice, words: string[]) {
+  const address = wordsOf(practice.address);
+  const tokens = new Set([
+    ...address,
+    ...wordsOf([practice.name, practice.city, practice.state, practice.country, practice.postcode].join(" ")),
+    ...practice.examiners.flatMap(e => wordsOf([e.name, e.displayName, e.casaId].join(" "))),
+  ]);
+  for (const [full, short] of streetTypes) {
+    if (address.includes(full)) tokens.add(short);
+    if (address.includes(short)) tokens.add(full);
+  }
+  // Short names such as Ng must not match the end of Dandenong.
+  const unmatched = words.filter(word => !tokens.has(word) &&
+    !(word.length > 2 && [...tokens].some(token => token.includes(word))));
+  if (!unmatched.length) return true;
+  if (unmatched.length !== 1) return false;
+  // CASA often supplies only initials. Require the exact surname as well,
+  // and never expand the source name or override a reviewed full name.
+  const given = unmatched[0];
+  return practice.examiners.some(e => {
+    if (e.displayName) return false;
+    const parts = wordsOf(e.name).filter(part => !["dr", "mr", "ms", "mrs", "prof"].includes(part));
+    const surname = parts.at(-1);
+    return parts.length >= 2 && surname && words.includes(surname) &&
+      parts[0].length === 1 && given.length > 1 && given[0] === parts[0];
+  });
+}
+
 export function findPractices(practices: Practice[], filters: Filters, rotation: number) {
-  const words = normalise(filters.text)
-    .split(/[,\s]+/)
-    .filter(Boolean);
+  const words = wordsOf(filters.text);
   const results = practices.flatMap((practice) => {
     const location = point(practice);
     if (
@@ -49,20 +80,7 @@ export function findPractices(practices: Practice[], filters: Filters, rotation:
       (filters.area && (!location || !inside(location, filters.area)))
     )
       return [];
-    if (words.length) {
-      const haystack = normalise(
-        [
-          practice.name,
-          practice.address,
-          practice.city,
-          practice.state,
-          practice.country,
-          practice.postcode,
-          ...practice.examiners.map((e) => e.name),
-        ].join(" "),
-      );
-      if (!words.every((word) => haystack.includes(word))) return [];
-    }
+    if (words.length && !matchesText(practice, words)) return [];
     const km = location && filters.origin ? distance(location, filters.origin) : undefined;
     if (filters.origin && filters.radius && (km == null || km > filters.radius)) return [];
     return [{ practice, km, sponsored: false }];

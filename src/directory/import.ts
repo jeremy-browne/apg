@@ -18,6 +18,7 @@ export const csvHeader = [
   "examiner",
   "categories",
 ];
+export const reviewedHeader = [...csvHeader, "casaId", "displayName"];
 const categories = Object.keys(labels) as Category[];
 const countries = new Set(
   "AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW".split(
@@ -93,6 +94,10 @@ function fromRow(r: Row): Practice {
   ] as Category[];
   if (!codes.every((c) => categories.includes(c)))
     throw Error("Unknown category");
+  if (r.casaId && !/^[A-Z]{1,3}\d+$/.test(r.casaId))
+    throw Error("Invalid CASA examiner identifier");
+  if (!r.examiner && (r.casaId || r.displayName))
+    throw Error("Examiner metadata requires a source name");
   if (
     !r.examiner &&
     codes.some((c) => ["DAME", "DAME2", "FOREIGN", "DAO", "CO"].includes(c))
@@ -111,7 +116,10 @@ function fromRow(r: Row): Practice {
     phone: r.phone || undefined,
     website: url(r.website),
     booking: url(r.booking),
-    examiners: r.examiner ? [{ name: r.examiner, categories: [...codes] }] : [],
+    examiners: r.examiner ? [{
+      name: r.examiner, categories: [...codes],
+      casaId: r.casaId || undefined, displayName: r.displayName || undefined,
+    }] : [],
     categories: codes,
   };
 }
@@ -119,12 +127,18 @@ function fromRow(r: Row): Practice {
 function combine(a: Practice, b: Practice) {
   a.categories = [...new Set([...a.categories, ...b.categories])];
   for (const e of b.examiners) {
-    const existing = a.examiners.find((x) => normal(x.name) === normal(e.name));
-    if (existing)
+    // Some additional approvals are listed separately with no examiner ID.
+    const existing = a.examiners.find((x) => normal(x.name) === normal(e.name)
+      && (!x.casaId || !e.casaId || x.casaId === e.casaId));
+    if (existing) {
+      if (existing.displayName && e.displayName && existing.displayName !== e.displayName)
+        throw Error("Conflicting reviewed examiner names");
+      existing.casaId ||= e.casaId;
+      existing.displayName ||= e.displayName;
       existing.categories = [
         ...new Set([...existing.categories, ...e.categories]),
       ];
-    else a.examiners.push(e);
+    } else a.examiners.push(e);
   }
 }
 
@@ -137,11 +151,8 @@ export function parseCsv(text: string): Practice[] {
     trim: true,
     max_record_size: 4096,
   });
-  if (
-    !header ||
-    header.join(",") !== csvHeader.join(",") ||
-    header.length !== csvHeader.length
-  )
+  if (!header || ![csvHeader, reviewedHeader].some((cols) =>
+    cols.length === header.length && cols.every((key, i) => header[i] === key)))
     throw Error("Expected CSV header: " + csvHeader.join(","));
   if (!rows.length || rows.length > 10000)
     throw Error("Expected 1–10000 listings");
@@ -149,7 +160,7 @@ export function parseCsv(text: string): Practice[] {
   for (const [index, fields] of rows.entries()) {
     try {
       const p = fromRow(
-        Object.fromEntries(csvHeader.map((key, i) => [key, fields[i].trim()])),
+        Object.fromEntries(header.map((key, i) => [key, fields[i].trim()])),
       );
       const existing = practices.get(p.id);
       if (!existing) practices.set(p.id, p);
@@ -183,6 +194,30 @@ export function parseCsv(text: string): Practice[] {
   return [...practices.values()];
 }
 
+type Examiner = Practice["examiners"][number];
+const sameExaminer = (a: Examiner, b: Examiner) =>
+  a.casaId === b.casaId && normal(a.name) === normal(b.name);
+
+// Check assignments individually. Practice and category counts alone cannot
+// detect one doctor disappearing from a shared clinic.
+export function missingAssignments(expected: Practice[], actual: Practice[]) {
+  const sites = new Map(actual.map(p => [p.id, p]));
+  const missing: string[] = [];
+  for (const p of expected) {
+    const site = sites.get(p.id);
+    for (const e of p.examiners) {
+      for (const c of e.categories)
+        if (!site?.examiners.some(x => normal(x.name) === normal(e.name)
+          && (!e.casaId || x.casaId === e.casaId) && x.categories.includes(c)))
+          missing.push([p.id, e.casaId || e.name, c].join(" / "));
+    }
+    for (const c of p.categories)
+      if (!p.examiners.some(e => e.categories.includes(c)) && !site?.categories.includes(c))
+        missing.push([p.id, c].join(" / "));
+  }
+  return missing;
+}
+
 export function validateImport(next: Practice[], previous: Practice[]) {
   const ids = new Map(next.map((p) => [p.id, p]));
   if (!next.length || next.length !== ids.size)
@@ -210,6 +245,9 @@ export function validateImport(next: Practice[], previous: Practice[]) {
         "Significant loss of " + c + " listings. Review the snapshot.",
       );
   }
+  const missing = missingAssignments(previous, next);
+  if (missing.length)
+    throw Error(`Review ${missing.length} removed examiner or service assignments, starting with ${missing[0]}`);
 }
 
 function identifier(row: Row) {
@@ -233,7 +271,7 @@ function identifier(row: Row) {
   return (label || "clinic") + "-" + (code >>> 0).toString(36);
 }
 function sourcePractice(fields: Row): Practice {
-  const row = Object.fromEntries(csvHeader.map((k) => [k, fields[k] || ""]));
+  const row = Object.fromEntries(reviewedHeader.map((k) => [k, fields[k] || ""]));
   row.id = identifier(row);
   return fromRow(row);
 }
@@ -263,6 +301,8 @@ export function reconcile(
   );
   for (const p of records) {
     const match = previousSites.get(location(p) + "|" + normal(p.name));
+    for (const e of p.examiners)
+      e.displayName ||= match?.examiners.find(old => sameExaminer(e, old))?.displayName;
     const id = match?.id || p.id;
     const existing = incoming.get(id);
     if (existing) {
@@ -380,7 +420,7 @@ export function parseCasaPage(
       const get = (key: string) => values(key)[0] || "";
       const title = find(card, "field--name-title")[0];
       if (!title) throw Error("Missing CASA contact title");
-      const examiner = content(title).split(/\s+-\s+[A-Z]{1,3}\d+\s+-/)[0];
+      const [examiner, casaId] = content(title).split(/\s+-\s+([A-Z]{1,3}\d+)\s+-/);
       const codes = values("tx-dame-types-services").map((service) => {
         if (!Object.hasOwn(services, service))
           throw Error("Review unknown CASA category: " + service);
@@ -396,18 +436,13 @@ export function parseCasaPage(
           : isoCodes.get(normal(state)) || "";
       let line1 = get("address-1"),
         line2 = get("address-2");
-      // Some cards put the numbered street before the hospital or clinic.
-      if (
-        /^\d+[a-z]?\s+.+\s+(road|street|rd|st|ave|avenue)$/i.test(line1) &&
-        /\b(clinic|practice|centre|hospital|surgery)$/i.test(line2)
-      ) {
+      // A street like "1 Centre Road" or "12 Carey Street" isn't a clinic.
+      const street = /^\d+[a-z]?\s+.+\s+(road|street|rd|st|ave|avenue)\b/i;
+      const facility = /clinic|practice|medical|centre|hospital|surgery|care\b|health|optometr/i;
+      if (street.test(line1) && facility.test(line2) && !street.test(line2)) {
         [line1, line2] = [line2, line1];
       }
-      const clinic =
-        line2 &&
-        /clinic|practice|medical|centre|hospital|surgery|care|health|optometr/i.test(
-          line1,
-        );
+      const clinic = line2 && !street.test(line1) && facility.test(line1);
       const website = get("website");
       const postcode = get("postcode").replace(/^\.$/, "");
       const phone = get("phone")
@@ -433,6 +468,7 @@ export function parseCasaPage(
               ? "https://" + website
               : website,
           examiner: codes.every((c) => c === "OPTEC") ? "" : examiner,
+          casaId: codes.every((c) => c === "OPTEC") ? "" : casaId || "",
           categories: codes.join("|"),
         });
       } catch (err) {

@@ -26,11 +26,23 @@ Results are checked against the source's displayed ranges and totals. Repeated p
 UTF-8, comma-separated with this exact header. Double-quote fields containing commas, double internal quotes and use a single line for each row.
 
 ```csv
-id,name,address,city,state,country,postcode,lat,lng,phone,website,booking,examiner,categories
-example-sydney,Example Practice,"Suite 1, 1 Example Street",Sydney,NSW,AU,2000,,,,,,Dr Example,DAME|DAME2
+id,name,address,city,state,country,postcode,lat,lng,phone,website,booking,examiner,categories,casaId,displayName
+example-sydney,Example Practice,"Suite 1, 1 Example Street",Sydney,NSW,AU,2000,,,,,,Dr A Example,DAME|DAME2,N123,Dr Alex Example
 ```
 
 The example is fictional. Supply lowercase hyphenated IDs, ISO 3166-1 alpha-2 countries and Australian state abbreviations. Supply both decimal latitude and longitude or leave both empty. Sites with no verified coordinates are list-only. Website and booking links must use HTTP(S). Phone, website, booking, postcode and overseas region may be blank. Duplicate an identical practice row for each additional examiner and change only examiner and categories. A testing facility can have no named examiner. Use pipe-separated codes from src/directory/types.ts. FOREIGN means approval for overseas licensing authorities and is independent of country.
+
+Legacy CSVs ending in `categories` are still readable. Preserve the CASA name in `examiner` and the identifier from the result title in `casaId` when supplied. Only fill `displayName` after checking the full name with a source for that exact practice. Search accepts initials, reviewed names and identifiers. With only an initial and a matching surname, a full-name search can suggest a possible match. It never changes the name on the listing.
+
+## Verify the candidate against the saved pages
+
+```powershell
+node --experimental-strip-types scripts/directory.mjs verify "$env:TEMP/casa-pages" candidate.csv 2> exceptions.log
+```
+
+This checks the source ranges and totals, then compares site IDs, names, addresses and examiner/service assignments in both directions. It prints pin counts and exits nonzero on rejected cards, conflicting phones or differences, including intentional manual additions. Check each exception against the original page. Review the previous snapshot with `check` as well. A missing examiner or service at an otherwise unchanged practice blocks automatic replacement.
+
+Matching the source cannot establish that CASA details are current or that a pin is accurate. Keep a dated record of sources for reviewed names and map positions alongside the private CSV. Check the practice's own address, suite and map, and leave unresolved locations unpinned. On preview, test the identifier, initials, full name if known, suburb, map selection and radius. Do not publish until discrepancies are resolved.
 
 ## Geocoding and checks
 

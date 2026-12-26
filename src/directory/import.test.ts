@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   csvHeader,
+  reviewedHeader,
+  missingAssignments,
   parseCsv,
   parseCasaPage,
   validateImport,
@@ -69,17 +71,39 @@ test("CASA cards with street first keep the practice name and street separate", 
   const [p] = parseCasaPage(reversed).records;
   assert.equal(p.address, "2 Hospital Road");
   assert.equal(p.name, "Example Hospital");
+  const withSuburb = card.replace("Practice Clinic", "1341 Dandenong Road, Chadstone")
+    .replace("3 Hope Street", "Example Medical Centre Chadstone");
+  assert.equal(parseCasaPage(withSuburb).records[0].name, "Example Medical Centre Chadstone");
+  const suite = card.replace("Practice Clinic", "1 Centre Road").replace("3 Hope Street", "Suite 2");
+  assert.equal(parseCasaPage(suite).records[0].address, "1 Centre Road, Suite 2");
 });
 test("CASA result card categories and cached coordinates", () => {
   const { records } = parseCasaPage(card);
   assert.deepEqual(records[0].categories, ["DAME", "CAAC"]);
   assert.equal(records[0].examiners[0].name, "Dr Lee");
+  assert.equal(records[0].examiners[0].casaId, "N999");
   const [preserved] = reconcile(records, [
     { ...records[0], id: "clinic", lat: -33, lng: 151 },
   ]);
   assert.equal(preserved.id, "clinic");
   assert.equal(preserved.lat, -33);
   assert.throws(() => parseCasaPage(card.replace("DAME", "Unknown")));
+});
+test("Reviewed names survive a refresh only at the same site and for the same CASA examiner", () => {
+  const reviewed = reviewedHeader.join(",") + "\n" + row + ",N999,Dr Alex One";
+  const [p] = parseCsv(reviewed);
+  const source = parseCsv(reviewed.replace("Dr Alex One", ""));
+  assert.equal(reconcile(source, [p])[0].examiners[0].displayName, "Dr Alex One");
+  const changed = parseCsv(reviewed.replace("N999,Dr Alex One", "N001,"));
+  assert.equal(reconcile(changed, [p])[0].examiners[0].displayName, undefined);
+  assert.throws(() => validateImport(changed, [p]), /N999/);
+  assert.throws(() => parseCsv(reviewed.replace("N999", "bad-id")));
+});
+test("Losing an examiner at a shared practice fails even when totals are unchanged", () => {
+  const before = parseCsv(csv + "\n" + row.replace("Dr One", "Dr Two"));
+  const after = parseCsv(csv);
+  assert.deepEqual(missingAssignments(before, after), ["clinic-1 / Dr Two / DAME"]);
+  assert.throws(() => validateImport(after, before), /Dr Two/);
 });
 test("Check total count, page continuity and stop on truncation", async () => {
   await assert.rejects(

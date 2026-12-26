@@ -29,7 +29,7 @@ export interface Practice {
   phone?: string;
   website?: string;
   booking?: string;
-  examiners: { name: string; categories: Category[] }[];
+  examiners: { name: string; casaId?: string; displayName?: string; categories: Category[] }[];
   categories: Category[];
   sponsored?: boolean;
   description?: string;

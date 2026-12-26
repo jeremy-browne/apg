@@ -2,8 +2,23 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { findPractices, distance, inside, type Filters } from "./search.ts";
 import { samples } from "../../directory/sample.ts";
+import { parseCsv, reviewedHeader } from "../../directory/import.ts";
 
 const filters: Filters = { categories: ["DAME", "DAME2"], text: "", country: "", state: "", pricesOnly: false };
+test("CASA initials, reviewed names, short surnames, IDs and street aliases find the mapped practice", () => {
+  const csv = reviewedHeader.join(",") + "\n" +
+    'clinic,Example Clinic,"1341 Dandenong Road, Chadstone",Melbourne,VIC,AU,3148,-37.887,145.085,,,,Dr K NG,DAME,V418,Dr Kevin J. Ng';
+  const sites = parseCsv(csv + "\n" + csv.split("\n")[1].replace("clinic,", "other,").replace("Dr K NG", "Dr A Lee").replace("V418,Dr Kevin J. Ng", "V419,"));
+  for (const text of ["Kevin Ng", "Dr Kevin Ng", "Dr. K. Ng", "K Ng Chadstone", "Ng", "V418", "Dr Kevin J Ng 3148"]) {
+    const rows = findPractices(sites, { ...filters, text, origin: [145.08, -37.89], radius: 5 }, 0);
+    assert.deepEqual(rows.map(r => r.practice.id), ["clinic"], text);
+  }
+  assert.equal(findPractices(sites, { ...filters, text: "1341 Dandenong Rd" }, 0).length, 2);
+  assert.equal(findPractices(sites, { ...filters, text: "Kenneth Ng" }, 0).length, 0);
+  const initialsOnly = parseCsv(csv.replace("Dr Kevin J. Ng", ""));
+  assert.equal(findPractices(initialsOnly, { ...filters, text: "Kevin Ng" }, 0)[0].practice.examiners[0].name, "Dr K NG");
+  assert.equal(findPractices(initialsOnly, { ...filters, text: "Alex Ng" }, 0).length, 0);
+});
 test("OR filters match once, with foreign approvals independent of country", () => {
   assert.equal(findPractices(samples, filters, 0).length, samples.length - 1);
   assert.deepEqual(

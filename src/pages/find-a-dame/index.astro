@@ -26,7 +26,7 @@ const schema = items.length ? [{ "@type": "ItemList", itemListElement: items.map
         <div class="finder-intro">
             <div>
                 <h1>Find a DAME</h1>
-                <p>Search aviation medical examiners, specialists and testing facilities. <a href="#coverage">Partial coverage</a></p>
+                <p>Search aviation medical examiners, specialists and testing facilities.</p>
             </div>
             <a href="/find-a-dame/about"><Icon name="lucide:info" /> About the directory</a>
         </div>
@@ -92,7 +92,7 @@ const schema = items.length ? [{ "@type": "ItemList", itemListElement: items.map
                                 <span class="km"></span>
                             </div>
                             <h3><a href={profile(p.id)} data-directory-event="profile" data-practice={p.id}>{p.name}</a></h3>
-                            {p.examiners.length > 0 && <p>{p.examiners.map(e=>e.name).filter(name=>name!==p.name).join(", ")}</p>}
+                            {p.examiners.length > 0 && <p>{p.examiners.map(e=>e.displayName || e.name).filter(name=>name!==p.name).join(", ")}</p>}
                             <p>{[p.address,p.city,p.state,p.postcode,countryName(p.country)].filter(Boolean).join(", ")}</p>
                             {p.reviewCount && p.rating ? <p>Service rating {p.rating.toFixed(1)}/5 ({p.reviewCount} {p.reviewCount===1?"review":"reviews"})</p> : null}
                             {p.prices?.[0] && <p>{p.prices[0].service} · {new Intl.NumberFormat("en-AU",{style:"currency",currency:p.prices[0].currency,currencyDisplay:"code"}).format(p.prices[0].amount)} · {p.prices[0].source==="practice"?"Practice confirmed":"Community reported"} {p.prices[0].date}</p>}
@@ -113,7 +113,7 @@ const schema = items.length ? [{ "@type": "ItemList", itemListElement: items.map
             </div>
         </div>
         <div class="source-note" id="coverage">
-            <p>{practices.filter(p=>p.lat!==null).length} of {practices.length} locations have map pins. Unmapped listings are searchable but excluded from radius searches. Coverage is partial. Confirm services and fees before booking. Some testing facilities are not CASA-accredited examiners.
+            <p>Practices without a map pin still appear in the list unless you filter by distance or map area. Some testing facilities are not CASA-accredited examiners.
                 {checkedAt && <> Last checked {new Date(checkedAt).toLocaleDateString("en-AU",{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"})}.</>}
             </p>
             {missing.length > 0 && <p>Currently unavailable here: {missing.map(t => labels[t]).join(", ")}.</p>}

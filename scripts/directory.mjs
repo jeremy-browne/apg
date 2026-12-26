@@ -3,7 +3,8 @@ import { createReadStream } from "node:fs";
 import { join } from "node:path";
 import { parse } from "csv-parse";
 import {
-  csvHeader,
+  reviewedHeader,
+  missingAssignments,
   parseCsv,
   fetchCasa,
   parseCasaPage,
@@ -20,24 +21,24 @@ const key = (p) =>
   [p.country, p.state, p.city, p.postcode, p.address].map(normal).join("|");
 
 function exportCsv(practices) {
-  const rows = [csvHeader.join(",")];
+  const rows = [reviewedHeader.join(",")];
   for (const p of practices) {
-    const emit = (examiner, codes) => {
-      const row = { ...p, examiner, categories: codes.join("|") };
+    const emit = (e, codes) => {
+      const row = { ...p, examiner: e?.name, casaId: e?.casaId, displayName: e?.displayName, categories: codes.join("|") };
       rows.push(
-        csvHeader
+        reviewedHeader
           .map((k) => '"' + String(row[k] ?? "").replaceAll('"', '""') + '"')
           .join(","),
       );
     };
-    for (const e of p.examiners) emit(e.name, e.categories);
+    for (const e of p.examiners) emit(e, e.categories);
     const rest = p.categories.filter(
       (c) => !p.examiners.some((e) => e.categories.includes(c)),
     );
-    if (rest.length) emit("", rest);
+    if (rest.length) emit(null, rest);
   }
   const csv = rows.join("\n");
-  parseCsv(csv);
+  validateImport(parseCsv(csv), practices);
   console.error(
     practices.length +
       " sites, " +
@@ -67,14 +68,18 @@ async function enrich(practices, stream) {
 }
 
 switch (command) {
+  case "verify":
   case "audit": {
-    let rejected = 0;
+    let rejected = 0, conflicts = 0;
+    const verify = command === "verify";
+    const candidate = source ? await load(source) : [];
     const practices = await collectPages(
-      source ? await load(source) : [],
+      verify ? [] : candidate,
       (page) =>
         readFile(join(input, String(page).padStart(3, "0") + ".html"), "utf8"),
       (page, row, error) => {
         if (!row) {
+          conflicts++;
           console.error(error);
           return;
         }
@@ -83,7 +88,28 @@ switch (command) {
       },
     );
     console.error("QA ONLY. Rejected " + rejected + " contacts for review.");
-    exportCsv(practices);
+    if (!verify) {
+      exportCsv(practices);
+      break;
+    }
+    if (!source) throw Error("Supply the snapshot CSV to verify.");
+    const missing = missingAssignments(practices, candidate);
+    const unexpected = missingAssignments(candidate, practices);
+    const sites = new Map(candidate.map(p => [p.id, p]));
+    const moved = practices.filter(p => {
+      const site = sites.get(p.id);
+      return !site || key(site) !== key(p) || normal(site.name) !== normal(p.name);
+    });
+    for (const id of missing) console.error("Missing:", id);
+    for (const id of unexpected) console.error("Additional:", id);
+    for (const p of moved) console.error("Changed or missing site:", p.id);
+    const mapped = candidate.filter(p => p.lat !== null).length;
+    console.log(JSON.stringify({
+      rejected, conflicts, sourceSites: practices.length, snapshotSites: candidate.length,
+      missing: missing.length, additional: unexpected.length, changedSites: moved.length,
+      mapped, listOnly: candidate.length - mapped,
+    }));
+    if (rejected || conflicts || missing.length || unexpected.length || moved.length) process.exitCode = 1;
     break;
   }
   case "pages":
@@ -116,6 +142,6 @@ switch (command) {
   }
   default:
     throw Error(
-      "Use audit folder | pages folder [previous.csv] | page saved.html | fetch [previous.csv] | check snapshot.csv [previous.csv] | geocode snapshot.csv addresses.csv",
+      "Use verify folder snapshot.csv | audit folder | pages folder [previous.csv] | page saved.html | fetch [previous.csv] | check snapshot.csv [previous.csv] | geocode snapshot.csv addresses.csv",
     );
 }

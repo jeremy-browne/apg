@@ -176,9 +176,9 @@ const graph = [
         <Header />
 
         <main id="main" class="min-h-[calc(100vh-12rem)]">
-            {finder && demo && <div class="bg-amber-100 px-4 py-2 text-center text-sm text-amber-950">Preview only · Sample or unverified listings. Do not use for appointments.</div>}
             {finder && enabled() && <DirectoryEvents />}
             <slot />
+            {finder && demo && <p class="mx-auto max-w-3xl px-5 pb-8 text-center text-sm text-neutral-600 dark:text-neutral-400">This directory preview includes sample or unverified listings. Check with the practice before booking.</p>}
         </main>
 
         <Footer />

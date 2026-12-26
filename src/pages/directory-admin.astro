@@ -1,7 +1,7 @@
 ---
 import {db, demo} from "../directory/db";
 import {readSnapshot,publish} from "../directory/storage";
-import {parseCsv,validateImport,csvHeader} from "../directory/import";
+import {parseCsv,validateImport,reviewedHeader} from "../directory/import";
 import {adminData,moderate} from "../directory/community";
 import {labels} from "../directory/types";
 import "../styles/global.css";
@@ -60,7 +60,8 @@ const pending=submissions.filter(s=>s.status==="pending").length;
 <details>
   <summary>Import and history</summary>
   <p>Upload the complete reviewed CSV, up to 4 MB. Match existing IDs to retain reviews and sponsorships. Keep a copy of each approved file for rollback.</p>
-  <code class="break-all">{csvHeader.join(",")}</code>
+  <code class="break-all">{reviewedHeader.join(",")}</code>
+  <p>Keep the original examiner name. Use displayName for a full name confirmed by the practice. Older files without the last two columns are accepted.</p>
   <form method="post" enctype="multipart/form-data">
     <input type="file" name="csv" required accept=".csv"/>
     <label><input type="checkbox" name="reviewed"/> I checked reuse rights, identity matches, addresses and changes.</label>
