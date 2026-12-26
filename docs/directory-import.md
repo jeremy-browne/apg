@@ -1,6 +1,6 @@
 # CASA directory imports
 
-Start with the [current aviation medical contacts directory](https://www.casa.gov.au/search-centre/aviation-medical-contacts), not the retired ASP results service. CASA links credentialed optometrists separately via [its medical and eye examiner hub](https://www.casa.gov.au/licences-and-certificates/aviation-medicals/get-your-medical-certificate/medical-and-eye-examiners). Add those rows only with permission from that source.
+Follow the [weekly review and publication procedure](directory-weekly.md) for the public finder. The commands below support source inspection and manual reconciliation. Use the [current aviation medical contacts directory](https://www.casa.gov.au/search-centre/aviation-medical-contacts). The separate Optometry Australia directory is outside this import.
 
 ## Before publication
 
@@ -54,8 +54,8 @@ node --experimental-strip-types scripts/directory.mjs check reviewed.csv previou
 
 The G-NAF script uses DuckDB and a local set of GeoParquet address_principals files. See scripts/directory-geocode.py for release, licence and download details. Inspect its .matches.csv audit before use. Use a current [G-NAF release](https://data.gov.au/data/dataset/geocoded-national-address-file-g-naf) and satisfy its attribution and usage terms before publishing derived data. Avoid stale coordinates. The optional worldwide address lookup CSV uses `country,state,city,postcode,address,lat,lng` from a permitted source. Both tools fill missing coordinates only, matching exact normalised addresses and skipping conflicting matches. Inspect unresolved, ambiguous and international addresses manually. Never substitute a locality centre for a practice.
 
-Upload the entire approved snapshot through /directory-admin. Check the preview and retain the previous approved file for rollback. Empty snapshots, duplicate IDs, dropped countries and losses above 10% of locations or any category are guarded. A manually reviewed exception requires explicit acknowledgement. Snapshot validation cannot verify the correctness of arbitrary manual edits.
+For a manual fallback, compare the export with the last full source inventory and private decisions. Apply the same public access checks and exclusions to every record, including any manually supplied rows. Check the preview and retain the previous approved file for rollback. Production uses /directory-admin. Empty snapshots, duplicate IDs, dropped countries and losses above 10% of locations or any category are guarded. A manually reviewed exception requires explicit acknowledgement. Snapshot validation cannot verify the correctness of arbitrary manual edits.
 
 ## Scheduled updates
 
-Use the default manual mode until a complete geocoded snapshot is approved. For weekly updates, set CASA_CSV_URL to a trusted operator-managed HTTPS endpoint serving the full reviewed snapshot and DIRECTORY_AUTO_IMPORT=1. Use a Worker secret for any private URL. Maintain a fresh file at this address, including all intended countries, sources, coordinates and manually curated fields. Never serve a partial export. Direct CASA refresh without a feed requires verified retrieval permissions, adequate Worker resources and uninterrupted access to all pages. A failed import retains the prior snapshot. Review the weekly digest and any changes in coverage. Roll back by uploading the previous approved snapshot.
+Schedule the collection and preparation stage of the [weekly procedure](directory-weekly.md). Leave DIRECTORY_AUTO_IMPORT unset. A direct CASA refresh does not apply private access decisions, and would reintroduce withheld listings. Only a separately approved, operator-managed feed of the reviewed public subset is suitable for future production automation.

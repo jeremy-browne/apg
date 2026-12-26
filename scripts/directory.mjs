@@ -3,7 +3,7 @@ import { createReadStream } from "node:fs";
 import { join } from "node:path";
 import { parse } from "csv-parse";
 import {
-  reviewedHeader,
+  reviewedCsv,
   missingAssignments,
   parseCsv,
   fetchCasa,
@@ -21,31 +21,13 @@ const key = (p) =>
   [p.country, p.state, p.city, p.postcode, p.address].map(normal).join("|");
 
 function exportCsv(practices) {
-  const rows = [reviewedHeader.join(",")];
-  for (const p of practices) {
-    const emit = (e, codes) => {
-      const row = { ...p, examiner: e?.name, casaId: e?.casaId, displayName: e?.displayName, categories: codes.join("|") };
-      rows.push(
-        reviewedHeader
-          .map((k) => '"' + String(row[k] ?? "").replaceAll('"', '""') + '"')
-          .join(","),
-      );
-    };
-    for (const e of p.examiners) emit(e, e.categories);
-    const rest = p.categories.filter(
-      (c) => !p.examiners.some((e) => e.categories.includes(c)),
-    );
-    if (rest.length) emit(null, rest);
-  }
-  const csv = rows.join("\n");
-  validateImport(parseCsv(csv), practices);
   console.error(
     practices.length +
       " sites, " +
       practices.filter((p) => p.lat === null).length +
       " require coordinate review",
   );
-  console.log(csv);
+  process.stdout.write(reviewedCsv(practices));
 }
 
 // Keep only exact candidate matches. Never assign a town centroid to a clinic.

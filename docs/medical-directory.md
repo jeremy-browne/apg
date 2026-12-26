@@ -2,6 +2,8 @@
 
 ## Preview and testing
 
+For recurring updates, use the [weekly directory runbook](directory-weekly.md) to prepare the public subset, preserve location reviews and verify exclusions. The preview commands below assume an already reviewed file.
+
 Run `npm ci`, `npm test`, `npx astro check`, `npm run build` and `npm run dev`. Open /find-a-dame. Development uses an ephemeral Miniflare D1 with both migrations and synthetic practices. Restarting resets local moderation data. To review a private CSV locally, set DIRECTORY_LOCAL_CSV to its absolute path before starting dev. Keep the file outside public and version control. Submissions, real emails and scheduled changes are disabled in dev. For a sample priced listing use /find-a-dame/practice/sample-melbourne with no CSV selected.
 
 Cloudflare non-main builds must supply WORKERS_CI_BRANCH with the branch name at build time. They read a branch-specific directory snapshot from the preview R2 bucket, falling back to examples when no snapshot exists. They have no directory D1 access or new admin plugin registration. Confirm the preview footnote, noindex header, disabled submissions and absent /directory-admin access. Worker Previews share their own CMS D1, session KV and media bucket configured in the previews block. Preview D1 contains a snapshot of published articles. Public media links redirect to the main site.

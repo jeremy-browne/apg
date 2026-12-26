@@ -218,7 +218,7 @@ export function missingAssignments(expected: Practice[], actual: Practice[]) {
   return missing;
 }
 
-export function validateImport(next: Practice[], previous: Practice[]) {
+export function validateImport(next: Practice[], previous: Practice[], approvedWithdrawals: readonly string[] = []) {
   const ids = new Map(next.map((p) => [p.id, p]));
   if (!next.length || next.length !== ids.size)
     throw Error("Empty import or duplicate practice IDs");
@@ -245,7 +245,7 @@ export function validateImport(next: Practice[], previous: Practice[]) {
         "Significant loss of " + c + " listings. Review the snapshot.",
       );
   }
-  const missing = missingAssignments(previous, next);
+  const missing = missingAssignments(previous, next).filter(item => !approvedWithdrawals.includes(item));
   if (missing.length)
     throw Error(`Review ${missing.length} removed examiner or service assignments, starting with ${missing[0]}`);
 }
@@ -402,6 +402,7 @@ isoCodes.set("auckland", "NZ");
 export function parseCasaPage(
   html: string,
   reject?: (row: number, error: string) => void,
+  observe?: (row: number, text: string, id?: string) => void,
 ) {
   const doc = parseFragment(html);
   const cards = find(doc, "card-search-results-table");
@@ -449,7 +450,7 @@ export function parseCasaPage(
         .split(/(?: or |[;,/])/i)[0]
         .trim();
       try {
-        return sourcePractice({
+        const practice = sourcePractice({
           name: clinic ? line1 : get("contact-name") || examiner,
           address: clinic
             ? line2
@@ -471,6 +472,8 @@ export function parseCasaPage(
           casaId: codes.every((c) => c === "OPTEC") ? "" : casaId || "",
           categories: codes.join("|"),
         });
+        observe?.(i + 1, content(card), practice.id);
+        return practice;
       } catch (err) {
         throw Error(
           "Review CASA contact " +
@@ -483,6 +486,7 @@ export function parseCasaPage(
       }
     } catch (err) {
       if (!reject) throw err;
+      observe?.(i + 1, content(card));
       reject(i + 1, err instanceof Error ? err.message : "Invalid contact");
       return [];
     }
@@ -514,6 +518,7 @@ export async function collectPages(
   previous: Practice[],
   read: (page: number) => Promise<string>,
   audit?: (page: number, row: number, error: string) => void,
+  observe?: (page: number, row: number, text: string, id?: string) => void,
 ) {
   let total = 0,
     scanned = 0;
@@ -530,6 +535,7 @@ export async function collectPages(
             audit(page, row, error);
           }
         : undefined,
+      observe && ((row, text, id) => observe(page, row, text, id)),
     );
     const summary = /Showing ([0-9]+) - ([0-9]+) of ([0-9,]+) results/.exec(
       body,
@@ -579,4 +585,26 @@ export async function fetchCasa(
   return collectPages(previous, (page) =>
     readPage(casaUrl + (page ? "?page=" + page : "")),
   );
+}
+
+export function reviewedCsv(practices: Practice[]) {
+  const rows = [reviewedHeader.join(",")];
+  for (const p of practices) {
+    const emit = (e: Practice["examiners"][number] | null, codes: Category[]) => {
+      const row: Record<string, unknown> = { ...p, examiner: e?.name, casaId: e?.casaId, displayName: e?.displayName, categories: codes.join("|") };
+      rows.push(
+        reviewedHeader
+          .map((k) => '"' + String(row[k] ?? "").replaceAll('"', '""') + '"')
+          .join(","),
+      );
+    };
+    for (const e of p.examiners) emit(e, e.categories);
+    const rest = p.categories.filter(
+      (c) => !p.examiners.some((e) => e.categories.includes(c)),
+    );
+    if (rest.length) emit(null, rest);
+  }
+  const csv = rows.join("\n");
+  validateImport(parseCsv(csv), practices);
+  return csv + "\n";
 }
