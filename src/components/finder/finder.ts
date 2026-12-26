@@ -30,6 +30,13 @@ let town = "",
 let results: ReturnType<typeof findPractices> = [];
 const pane = document.querySelector<HTMLElement>(".directory-pane")!;
 const mapFrame = document.querySelector<HTMLElement>(".map-frame")!;
+// A location search from list view must wait until the map has a real size.
+let pendingFit = true;
+
+function resizeMap() {
+  map?.resize();
+  if (pendingFit) fit();
+}
 
 function view(showMap: boolean, remember = true) {
   pane.classList.toggle("show-map", showMap);
@@ -40,23 +47,24 @@ function view(showMap: boolean, remember = true) {
     url.searchParams.set("view", showMap ? "map" : "list");
     history.replaceState(history.state, "", url);
   }
-  if (showMap && map) {
-    map.resize();
-    fit();
-  }
+  if (showMap && map) resizeMap();
 }
-function fit() {
+function fit(allResults = false) {
+  if (!map || !map.getContainer().offsetWidth) {
+    pendingFit = true;
+    return;
+  }
+  pendingFit = false;
   // Focus a nearby search on the closest sites, even when distant sponsors exist.
-  const visible = origin
+  const visible = origin && !allResults
     ? results
         .filter((r) => r.km != null)
         .sort((a, b) => a.km! - b.km!)
         .slice(0, 5)
     : results;
   const pts = visible.map((r) => point(r.practice)).filter((p) => !!p);
-  if (origin) pts.push(origin);
-  if (!map || area || !map.getContainer().offsetWidth) return;
-  if (!pts.length || (!locality && !origin && !town && !search.value && !country.value && !region.value)) {
+  if (origin && !allResults) pts.push(origin);
+  if (!pts.length || (!allResults && !locality && !origin && !town && !search.value && !country.value && !region.value)) {
     map.fitBounds([111, -45, 155, -9], { padding: 25, duration: 0 });
   } else {
     const xs = pts.map((p) => p[0]),
@@ -69,7 +77,8 @@ function fit() {
   }
   get("area").hidden = true;
 }
-function updateMap(refit = true) {
+// Filtering changes the pins, never the camera.
+function updateMap() {
   const source = map?.getSource<GeoJSONSource>("practices");
   if (!source) return;
   source.setData({
@@ -87,7 +96,7 @@ function updateMap(refit = true) {
         : [];
     }),
   });
-  if (refit) fit();
+  get("fit-results").hidden = !!area || !results.some(row => point(row.practice));
 }
 function selectCard(id: string, focusNext = false) {
   const card = byId.get(id);
@@ -214,6 +223,7 @@ function startOrigin(coords: Point, name: string, km = "") {
   note.textContent = (name ? "Sorted from " + name : "Sorted from your device") + " · Straight-line distances";
   get("places").hidden = true;
   render();
+  fit();
 }
 function stopOrigin() {
   locality = undefined;
@@ -339,6 +349,7 @@ form.onsubmit = (e) => {
   if (!places.hidden && onlyChoice) return onlyChoice.click();
   places.hidden = true;
   render();
+  if (search.value.trim() && results.some(row => point(row.practice))) fit();
 };
 form.onchange = (e) => {
   if (e.target === search) return;
@@ -364,6 +375,7 @@ function resetFilters(allTypes: boolean) {
 form.onreset = (e) => {
   e.preventDefault();
   resetFilters(false);
+  fit();
 };
 get("view-all").onclick = () => {
   view(false);
@@ -381,6 +393,10 @@ get("toggle-types").onclick = () => {
 };
 get("map-view").onclick = () => view(true);
 get("list-view").onclick = () => view(false);
+get("fit-results").onclick = () => {
+  clearCard();
+  fit(true);
+};
 get("clear-area").onclick = () => {
   area = undefined;
   render();
@@ -410,10 +426,7 @@ async function loadMap() {
   map = m;
   syncMapTheme(m);
   m.addControl(new ml.NavigationControl({ showCompass: false }));
-  mobile.addEventListener("change", () => {
-    m.resize();
-    fit();
-  });
+  mobile.addEventListener("change", resizeMap);
   const mapIssue = () => {
     get("map-status").hidden = false;
     get("map-status").textContent = "Some map data could not load. Try the list.";
@@ -456,7 +469,7 @@ async function loadMap() {
       },
       paint: { "text-color": "#fff" },
     });
-    updateMap(false);
+    updateMap();
   });
   m.on("load", () => {
     m.on("click", "sites", async (event) => {
@@ -492,7 +505,7 @@ async function loadMap() {
         selectCard(record.id);
       };
     }
-    fit();
+    if (pendingFit) fit();
     if (opening) byId.get(opening.id)?.querySelector<HTMLButtonElement>(".locate")?.click();
   });
 }

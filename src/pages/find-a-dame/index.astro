@@ -109,6 +109,9 @@ const schema = items.length ? [{ "@type": "ItemList", itemListElement: items.map
             </div>
             <div class="map-frame" hidden>
                 <div id="finder-map" aria-label="Map of matching practices"></div>
+                <button id="fit-results" type="button" aria-label="Zoom to all matching practices" title="Zoom to all matching practices" hidden>
+                    <Icon name="lucide:scan" />
+                </button>
                 <button id="area" hidden>Search this area</button>
                 <button id="clear-area" hidden>Clear map filter</button>
                 <p id="map-status" role="status">Loading map…</p>

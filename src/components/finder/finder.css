@@ -351,6 +351,20 @@
 .finder #finder-map a {
   color: #102b46;
 }
+#fit-results {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  width: 2.25rem;
+  height: 2.25rem;
+  display: grid;
+  place-items: center;
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 0.35rem;
+  box-shadow: 0 0 0 2px #0002;
+  cursor: pointer;
+}
 #area,
 #map-status,
 #clear-area {
