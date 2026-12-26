@@ -70,6 +70,51 @@ test("a decision can keep, replace or clear the source website", async () => {
   assert.equal(website(), undefined);
 });
 
+test("a decision can correct the source phone but not blank it", async () => {
+  const source = await inventory(page());
+  const { decisions, pending: [id] } = prepare(source);
+  Object.assign(decisions[id], { action: "list", reason: "Clinic lists a new number", evidence: "Clinic site" });
+  const phone = () => parseCsv(publishable(source, decisions))[0].phone;
+  assert.equal(phone(), "08 1111 1111");
+  for (const value of ["+61 8 2222 2222", "(08) 2222 2222"]) {
+    decisions[id].phone = value;
+    assert.equal(phone(), value);
+  }
+  // The correction lasts until the CASA card changes.
+  const saved = JSON.parse(JSON.stringify(decisions));
+  const next = prepare(source, saved);
+  assert.deepEqual(next.pending, []);
+  assert.equal(parseCsv(publishable(source, next.decisions))[0].phone, "(08) 2222 2222");
+  assert.equal(source[id].site.phone, "08 1111 1111");
+  const read = page();
+  const changed = await inventory(async () => (await read()).replace("08 1111 1111", "08 3333 3333"));
+  assert.deepEqual(prepare(changed, saved).pending, [id]);
+  assert.throws(() => publishable(changed, saved), /stale/);
+  for (const value of [null, "", "      ", 82222222, "123", "call the clinic", "08 2222 2222 ext 3"]) {
+    decisions[id].phone = value;
+    assert.throws(phone, new RegExp("Invalid phone correction for " + id));
+  }
+});
+
+test("conflicting phones stay withheld unless a decision supplies a number", async () => {
+  const read = page('<p class="field--name-field-contact-name">Test Clinic</p>');
+  const source = await inventory(async () => {
+    const html = await read();
+    const card = html.slice(html.indexOf("<div"));
+    return html.replace("1 - 1 of 1", "1 - 2 of 2") +
+      card.replace("Dr Test - N123", "Dr Other - N124").replace("08 1111 1111", "08 3333 3333");
+  });
+  const { decisions, pending: [id] } = prepare(source);
+  assert.match(source[id].issue, /conflict/i);
+  Object.assign(decisions[id], { action: "list", reason: "Checked with the clinic", evidence: "Clinic site" });
+  assert.throws(() => publishable(source, decisions), /Missing public contact/);
+  decisions[id].booking = "https://clinic.example/book";
+  assert.equal(parseCsv(publishable(source, decisions))[0].phone, undefined);
+  delete decisions[id].booking;
+  decisions[id].phone = "08 3333 3333";
+  assert.equal(parseCsv(publishable(source, decisions))[0].phone, "08 3333 3333");
+});
+
 test("rejected contacts stay blocked and withdrawal approval cannot bypass loss checks", async () => {
   await assert.rejects(inventory(page("", "")), /Empty/);
   const source = await inventory(async () =>

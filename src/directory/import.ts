@@ -54,6 +54,8 @@ function coordinate(value: string, limit: number) {
   return Number(value);
 }
 
+export const validPhone = (value: string) => /^\+?[\d() .-]{5,40}$/.test(value);
+
 type Row = Record<string, string>;
 function fromRow(r: Row): Practice {
   if (
@@ -82,7 +84,7 @@ function fromRow(r: Row): Practice {
     throw Error("Confirm street address before mapping");
   if ((lat === null) !== (lng === null) || (lat === 0 && lng === 0))
     throw Error("Supply both coordinates or neither");
-  if (r.phone && !/^\+?[\d() .-]{5,40}$/.test(r.phone))
+  if (r.phone && !validPhone(r.phone))
     throw Error("Invalid phone number");
   const codes = [
     ...new Set(
@@ -463,7 +465,7 @@ export function parseCasaPage(
           country,
           postcode:
             country === "AU" && !/^\d{4}$/.test(postcode) ? "" : postcode,
-          phone: /^\+?[\d() .-]{5,40}$/.test(phone) ? phone : "",
+          phone: validPhone(phone) ? phone : "",
           website:
             website && !/^https?:/i.test(website)
               ? "https://" + website
