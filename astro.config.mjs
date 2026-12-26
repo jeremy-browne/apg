@@ -1,6 +1,6 @@
 // @ts-check
 import { fileURLToPath } from "node:url";
-import { defineConfig, fontProviders } from "astro/config";
+import { defineConfig, fontProviders, sessionDrivers } from "astro/config";
 import cloudflare from "@astrojs/cloudflare";
 import { d1, r2 } from "@emdash-cms/cloudflare";
 import tailwindcss from "@tailwindcss/vite";
@@ -71,6 +71,7 @@ export default defineConfig({
     // Cloudflare adapter is only needed for production builds.
     // In dev, using it triggers @cloudflare/vite-plugin's Workers SSR environment,
     // which breaks virtual modules (e.g. virtual:astro-icon) via fetchModule.
+    ...(isDev ? { session: { driver: sessionDrivers.fs({base:".astro/dev-sessions"}) } } : {}),
     adapter: isDev ? undefined : cloudflare(),
     site: siteUrl,
 
@@ -130,7 +131,11 @@ export default defineConfig({
             allowedHosts: ["api.resend.com"],
             adminPages: [{ path: "/settings", label: "Resend", icon: "email" }],
           },
-          ...(isBranchPreview ? [] : [costCalculatorPlugin]),
+          ...(isBranchPreview ? [] : [costCalculatorPlugin, {
+            id:"apg-medical-directory",displayName:"Aviation medical directory",version:"1.0.0",
+            format: /** @type {const} */ ("standard"),entrypoint:"#emdash-plugins/medical-directory",
+            adminPages:[{path:"/directory",label:"Directory",icon:"map"}]
+          }]),
         ],
       }),
       icon(),
@@ -154,11 +159,14 @@ export default defineConfig({
     },
 
     vite: {
+      define: { __DIRECTORY_PREVIEW__: JSON.stringify(isBranchPreview) },
       plugins: [tailwindcss()],
       resolve: {
         alias: {
+          ...(isDev ? { "cloudflare:workers": fileURLToPath(new URL("./src/directory/dev-env.ts", import.meta.url)) } : {}),
           [resendPluginEntrypoint]: resendPluginPath,
           [costCalculatorEntrypoint]: costCalculatorPath,
+          "#emdash-plugins/medical-directory": fileURLToPath(new URL("./src/plugins/medical-directory.ts",import.meta.url)),
         },
         // Declaring `resolve` here overrides emdash's own `resolve` block rather
         // than merging with it, so its dedupe list has to be repeated. Without it

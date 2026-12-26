@@ -1,0 +1,85 @@
+---
+import PracticeMap from "../../../components/PracticeMap.astro";
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import { directory } from "../../../directory/store";
+import { db, demo, enabled } from "../../../directory/db";
+import { labels } from "../../../directory/types";
+import { previewDetails } from "../../../directory/sample";
+import { details } from "../../../directory/community";
+import CommunityForm from "../../../components/community/CommunityForm.astro";
+
+const {practices,checkedAt}=await directory();
+const practice=practices.find(p=>p.id===Astro.params.slug);
+if (!practice) return new Response("Practice unavailable. Visit /find-a-dame for the current directory.",{status:404,headers:{"X-Robots-Tag":"noindex"}});
+const p=practice;
+const info = demo && p.id==="sample-melbourne" ? previewDetails : demo && !import.meta.env.DEV ? {reviews:[],prices:[],description:"",logo:""} : await details(await db(),p.id);
+const address=[p.address,p.city,p.state,p.postcode,p.country].filter(Boolean).join(", ");
+const query=encodeURIComponent(address);
+const href="/find-a-dame/practice/"+p.id;
+const absolute=(path:string)=>new URL(path,Astro.site).href;
+const schema=[{
+  "@type":"LocalBusiness",name:p.name,url:absolute(href),telephone:p.phone,
+  address:{"@type":"PostalAddress",streetAddress:p.address,addressLocality:p.city,addressRegion:p.state,postalCode:p.postcode,addressCountry:p.country},
+  geo:p.lat!==null && p.lng!==null?{"@type":"GeoCoordinates",latitude:p.lat,longitude:p.lng}:undefined
+},{
+  "@type":"BreadcrumbList",itemListElement:[
+    {name:"Home",item:absolute("/")},{name:"Find a DAME",item:absolute("/find-a-dame")},{name:p.name,item:absolute(href)}
+  ].map((link,i)=>({"@type":"ListItem",position:i+1,...link}))
+}];
+const scores = [["Booking","booking"],["Wait time","wait"],["Accessibility","accessibility"]] as const;
+---
+<BaseLayout title={p.name+" | Aviation medical directory"} description={p.name+" in "+p.city+" — "+p.categories.map(c=>labels[c]).join(", ")+". View contact details and reported fees."} {schema}>
+  <article class="mx-auto max-w-5xl px-5 py-9 text-[#102b46] dark:text-slate-100">
+    <nav aria-label="Breadcrumb" class="mb-7 text-sm"><a href="/">Home</a> / <a href="/find-a-dame">Find a DAME</a></nav>
+    <div class="grid gap-9 md:grid-cols-[1.6fr_1fr]">
+      <div class="min-w-0">
+        {p.sponsored && <strong class="text-sm">Sponsored placement</strong>}
+        {info.logo && <img src={info.logo} alt="" class="mb-3 max-h-20 max-w-44"/>}
+        <h1 class="text-4xl font-bold tracking-tight sm:text-5xl">{p.name}</h1>
+        <p class="mt-4 text-lg">{address}</p>
+        {info.description && <p class="mt-4">{info.description}</p>}
+        <h2>Services and examiners</h2>
+        {p.categories.map(c=><p class="mb-2">{labels[c]} ({c})</p>)}
+        {p.examiners.map(e=><p class="mt-3"><b>{e.name}</b> · {e.categories.join(", ")}</p>)}
+        {p.categories.includes("OPTEC") && <p>Optec testing alone does not indicate CASA accreditation.</p>}
+      </div>
+      <aside class="flex flex-col items-start gap-4 self-start rounded-xl bg-[#edf5fa] p-6 dark:bg-slate-800">
+        <strong>Plan your visit</strong>
+        {p.lat!==null && p.lng!==null && <PracticeMap name={p.name} lat={p.lat} lng={p.lng}/>}
+        {p.phone && <a data-practice={p.id} data-directory-event="call" href={"tel:"+p.phone.replace(/[^+0-9]/g,"")}>{p.phone}</a>}
+        {p.website && <a href={p.website}>Practice website</a>}
+        {p.booking && <a data-practice={p.id} data-directory-event="booking" href={p.booking}>Book with the practice</a>}
+        {!demo && <div>Directions via <a data-practice={p.id} data-directory-event="directions" href={"https://www.google.com/maps/dir/?api=1&destination="+query}>Google Maps</a> or <a data-practice={p.id} data-directory-event="directions" href={"https://maps.apple.com/?daddr="+query}>Apple Maps</a></div>}
+        {p.lat!==null && <a href={"/find-a-dame?practice="+p.id}>View on directory map</a>}
+        <p class="text-sm">Confirm the examiner, services and costs with the practice before booking.</p>
+        {checkedAt && !demo && <p class="text-sm">Directory updated {checkedAt.slice(0,10)}</p>}
+        <a class="text-sm" href="/find-a-dame/about">Sources and corrections</a>
+        {(enabled() || demo) && <a href={href+"?contribute=report#contribute"}>Report incorrect information</a>}
+      </aside>
+    </div>
+    <h2>Reported fees</h2>
+    {info.prices.length===0 && <p>No prices reported yet.</p>}
+    {info.prices.map(f=><div class="border-b border-slate-300 py-4">
+      <div class="flex flex-wrap justify-between gap-3"><b>{f.service}</b><strong>{new Intl.NumberFormat("en-AU",{style:"currency",currency:f.currency,currencyDisplay:"code"}).format(f.amount)}</strong></div>
+      <p>{f.inclusions}</p>
+      <small>{f.source==="practice"?"Practice confirmed":f.count>1?"Community median ("+f.count+" reports)":"Community reported"} · {f.date}{f.stale?" · Older than six months. Confirm before booking.":""}</small>
+    </div>)}
+    <h2>Visitor experience</h2>
+    {info.reviews.length ? <>
+      <p>{p.rating} / 5 across {info.reviews.length} service reviews</p>
+      <div class="my-5 flex flex-wrap gap-6">{scores.map(([title,key])=><p>{title} <b>{(info.reviews.reduce((s,r)=>s+r[key],0)/info.reviews.length).toFixed(1)} / 5</b></p>)}</div>
+      {info.reviews.map(r=><div class="border-t border-slate-300 py-4"><b>{r.display || "Anonymous pilot"}</b> · {r.month}<p>{r.comment}</p></div>)}
+    </> : <p>No reviews yet.</p>}
+    <p class="mt-3 text-sm">Reviews cover non-clinical service only. We confirm email addresses, not attendance. <a href="/find-a-dame/about">How we moderate reviews</a></p>
+    <section class="mt-8 scroll-mt-24">
+      {(enabled() || demo) ? <CommunityForm slug={p.id}/> : <a href="/contact">Report a correction</a>}
+    </section>
+    <p class="mt-8"><a href="/find-a-dame/advertise">Promote a practice</a></p>
+  </article>
+</BaseLayout>
+<style>
+ article {overflow-wrap:anywhere}
+ article a {text-decoration:underline;text-underline-offset:3px}
+ article a:hover {color:#2785cb}
+ article h2 {font-size:1.5rem;font-weight:700;margin:2rem 0 .7rem}
+</style>

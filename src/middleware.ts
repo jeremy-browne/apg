@@ -1,3 +1,4 @@
+import { demo, published } from "./directory/db";
 import { defineMiddleware } from "astro:middleware";
 
 // Ported from the old Netlify public/_headers. On Cloudflare Workers, _headers
@@ -32,6 +33,8 @@ export const onRequest = defineMiddleware(async (context, next) => {
     return context.redirect("/sitemap.xml", 301);
   }
 
+  const finder = path === "/find-a-dame" || path.startsWith("/find-a-dame/");
+  if (finder && !published()) return new Response("Directory not published.", { status: 404 });
   let response = await next();
   // Keep EmDash's dynamic post sitemaps, pagination and crawler preferences.
   if (response.ok && (path === "/sitemap.xml" || path === "/robots.txt")) {
@@ -57,6 +60,13 @@ export const onRequest = defineMiddleware(async (context, next) => {
   }
   if (path === "/search" || path === "/search/" || (path.startsWith("/blog/") && path.endsWith(".md"))) {
     response.headers.set("X-Robots-Tag", "noindex, follow");
+  }
+  if (path === "/find-a-dame" || path === "/find-a-dame/") {
+    response.headers.set("Permissions-Policy", PERMISSIONS_POLICY.replace("geolocation=()", "geolocation=(self)"));
+  }
+  if ((demo && finder) || path.startsWith("/directory-admin") || path.startsWith("/api/directory-")) {
+    response.headers.set("X-Robots-Tag", "noindex, nofollow");
+    response.headers.set("Cache-Control", "private, no-store");
   }
   return response;
 });

@@ -1,0 +1,26 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { directory } from "../../directory/store";
+import { labels } from "../../directory/types";
+const {practices,checkedAt}=await directory();
+---
+<BaseLayout title="About the aviation medical directory | Aussie Pilot Guide" description="How we source examiner listings, moderate service reviews and display community prices and sponsored results.">
+  <article class="prose mx-auto px-5 py-12 dark:prose-invert">
+    <a href="/find-a-dame">Find a DAME</a>
+    <h1>About the directory</h1>
+    <p>This independent guide is unaffiliated with CASA. Verify designations using the <a href="https://www.casa.gov.au/licences-and-certificates/aviation-medicals/get-your-medical-certificate/medical-and-eye-examiners">official CASA examiner search</a>. Contact the practice to confirm services, availability and fees.</p>
+    <h2>Coverage</h2>
+    <p>{checkedAt?"Last import on "+checkedAt.slice(0,10):"No verified import date yet"}. Coverage may be incomplete. Locations without a confirmed map position remain in the list.</p>
+    <ul>{Object.entries(labels).map(([key,label])=><li>{label} ({key}) · {practices.filter(p=>p.categories.some(c=>c===key)).length} locations</li>)}</ul>
+    <p>Foreign licensing approval describes a service. It does not identify a practice’s country. Optec 900 contacts may be testing facilities only. DAO means eye specialist.</p>
+    <h2>Sources and location</h2>
+    <p>Examiner listings are adapted from the <a href="https://www.casa.gov.au/licences-and-certificates/aviation-medicals/get-your-medical-certificate/medical-and-eye-examiners">Civil Aviation Safety Authority</a>, grouped by practice with map positions added. See <a href="https://www.casa.gov.au/about-us/about-website/copyright">CASA’s copyright terms</a> and <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> for applicable material. Send official listing corrections to <a href="mailto:dame.liaison@casa.gov.au">CASA</a> and <a href="/contact">tell us</a> about directory errors.</p>
+    <p>Australian place search uses a reformatted <a href="https://www.geonames.org/">GeoNames</a> postal dataset under CC BY 4.0. Suburb centres and straight-line distances are approximate. Device location is optional. The map loads tiles for the visible area from <a href="https://openfreemap.org/">OpenFreeMap</a>, using OpenStreetMap data. <a href="/legal/privacy-policy">Privacy policy</a></p>
+    <p>Australian address matching incorporates or was developed using G-NAF © <a href="https://geoscape.com.au/legal/data-copyright-and-disclaimer/">Geoscape Australia</a>, licensed by the Commonwealth of Australia under the <a href="https://data.gov.au/data/dataset/geocoded-national-address-file-g-naf/resource/09f74802-08b1-4214-a6ea-3591b2753d30">Open Geo-coded National Address File End User Licence Agreement</a>. Do not use addresses for mailing without independent validation.</p>
+    <h2>Fees and reviews</h2>
+    <p>We separate practice-confirmed prices from pilot reports. Comparable reports use the median of recent contributions, one per contributor. Check inclusions, tests and CASA fees separately. Reports over six months old are flagged and those over twelve months old fall outside current estimates.</p>
+    <p>Contributors confirm their email. We moderate positive and negative comments using the same rules and exclude medical details, clinical testimonials, identifying information, abuse and spam. Ratings average booking, waiting and accessibility equally. Request removal through the practice’s contribution form or <a href="/contact">contact us</a>.</p>
+    <h2>Paid listings</h2>
+    <p>Up to two matching practices can pay for clearly labelled placement. Sponsorship does not change review moderation, qualifications or organic distance rankings. <a href="/find-a-dame/advertise">Sponsorship enquiries</a></p>
+  </article>
+</BaseLayout>

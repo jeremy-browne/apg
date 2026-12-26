@@ -1,5 +1,8 @@
 ---
 import "../styles/global.css";
+import DirectoryEvents from "../components/DirectoryEvents.astro";
+import { demo, enabled } from "../directory/db";
+const finder = Astro.url.pathname.startsWith("/find-a-dame");
 
 import { Font } from "astro:assets";
 import { SITE_SETTINGS } from "../site.config";
@@ -114,6 +117,7 @@ const graph = [
 
         <script src="../utils/overlay.ts"></script>
 
+        {!finder && (<>
         <!-- Cloudflare Web Analytics (cookieless; counts visitors who block GA).
              Edge auto-injection doesn't reach Worker-rendered HTML, so it's installed manually. -->
         <script is:inline defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7774e2fe486f4f169fb15329378a1e69"}'></script>
@@ -161,6 +165,7 @@ const graph = [
                 });
             })();
         </script>
+        </>)}
     </head>
 
     <body
@@ -171,6 +176,8 @@ const graph = [
         <Header />
 
         <main id="main" class="min-h-[calc(100vh-12rem)]">
+            {finder && demo && <div class="bg-amber-100 px-4 py-2 text-center text-sm text-amber-950">Preview only · Sample or unverified listings. Do not use for appointments.</div>}
+            {finder && enabled() && <DirectoryEvents />}
             <slot />
         </main>
 

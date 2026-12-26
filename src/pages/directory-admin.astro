@@ -1,0 +1,115 @@
+---
+import {db, demo} from "../directory/db";
+import {readSnapshot,publish} from "../directory/storage";
+import {parseCsv,validateImport,csvHeader} from "../directory/import";
+import {adminData,moderate} from "../directory/community";
+import {labels} from "../directory/types";
+import "../styles/global.css";
+
+const user=Astro.locals.user;
+if (!user || user.role !== 50 || user.disabled || Astro.request.headers.has("Authorization") || (demo && !import.meta.env.DEV))
+  return new Response("Sign in as an EmDash administrator to manage this directory.",{status:403});
+const connection=await db();
+const {practices}=await readSnapshot(connection);
+const index=new Map(practices.map(p=>[p.id,p]));
+let error="";
+let report="";
+if (Astro.request.method==="POST") {
+  if (Astro.request.headers.get("origin")!==Astro.url.origin || Number(Astro.request.headers.get("content-length")??Infinity)>4_000_000)
+    return new Response("Invalid request or file too large.",{status:403});
+  try {
+    const form=await Astro.request.formData();
+    const field=(key:string)=>String(form.get(key) ?? "").trim();
+    const action=field("action");
+    if (action==="inspect" || action==="publish") {
+      const file=form.get("csv");
+      if (!file || typeof file==="string") throw Error("Select a CSV file.");
+      const next=parseCsv(await file.text());
+      if (!next.length) throw Error("No records.");
+      const ids=new Set(next.map(p=>p.id));
+      report=next.length+" practices, "+next.filter(p=>!index.has(p.id)).length+" new, "+practices.filter(p=>!ids.has(p.id)).length+" removed, "+next.filter(p=>p.lat===null).length+" without pins.";
+      if (!form.has("override")) validateImport(next,practices);
+      if (action==="publish") {
+        if (!form.has("reviewed")) throw Error("Confirm source rights and review the full replacement file first.");
+        await publish(connection,next,"reviewed CSV",user.id);
+      }
+    } else if (action==="approve" || action==="reject" || action==="remove") {
+      await moderate(connection,field("id"),action,user.id,{
+        starts:field("starts"), ends:field("ends"), invoice:field("invoice"),
+        logo:field("logo"), description:field("description")
+      });
+    } else throw Error("Unknown action");
+    if (action!=="inspect") return Astro.redirect("/directory-admin?updated=1",303);
+  } catch (e) { error=e instanceof Error?e.message:"Request failed."; Astro.response.status=400; }
+}
+const {submissions,stats}=await adminData(connection);
+const {results:history}=await connection.prepare("SELECT * FROM directory_imports ORDER BY checked_at DESC LIMIT 20").all<{checked_at:string;source:string;status:string;count:number;note:string}>();
+const pending=submissions.filter(s=>s.status==="pending").length;
+---
+<!doctype html>
+<html lang="en-AU">
+<head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>Directory admin</title></head>
+<body class="mx-auto max-w-5xl bg-slate-50 p-6 text-slate-900">
+<a href="/_emdash/admin">Return to EmDash</a>
+<h1 class="mt-6 text-3xl font-bold">Aviation medical directory</h1>
+<p>{practices.length} practices · {practices.filter(p=>p.lat===null).length} without map positions · {pending} pending</p>
+{demo && <b>Temporary development database</b>}
+{Astro.url.searchParams.has("updated") && <p role="status">Changes saved.</p>}
+{report && <p role="status">{report}</p>}
+{error && <p role="alert" class="text-red-800">{error}</p>}
+<details>
+  <summary>Import and history</summary>
+  <p>Upload the complete reviewed CSV, up to 4 MB. Match existing IDs to retain reviews and sponsorships. Keep a copy of each approved file for rollback.</p>
+  <code class="break-all">{csvHeader.join(",")}</code>
+  <form method="post" enctype="multipart/form-data">
+    <input type="file" name="csv" required accept=".csv"/>
+    <label><input type="checkbox" name="reviewed"/> I checked reuse rights, identity matches, addresses and changes.</label>
+    <label><input type="checkbox" name="override"/> I reviewed and accept the flagged coverage losses.</label>
+    <button name="action" value="inspect">Check file</button>
+    <button name="action" value="publish">Replace directory</button>
+  </form>
+  {history.map(row=><p>{row.checked_at} · {row.source} · {row.status} · {row.count} {row.note}</p>)}
+</details>
+<details><summary>Practices and examiners</summary>
+  <input type="search" aria-label="Search practices" placeholder="Filter listings" id="lookup"/>
+  <ul>{practices.map(p=><li>{p.id} · {p.name} · {p.address} {p.city} {p.country} · {p.examiners.map(e=>e.name).join(", ")} · {p.categories.join(", ")} {p.lat===null?" · Needs coordinates":""}</li>)}</ul>
+  {Object.entries(labels).map(([key,label])=><p>{label} · {practices.filter(p=>p.categories.some(c=>c===key)).length}</p>)}
+</details>
+<details><summary>Engagement over the last 30 days</summary>
+  {stats.length ? stats.map(row=><p>{row.practiceId} · {row.event} · {row.total}</p>) : <p>No activity yet.</p>}
+</details>
+<h2 class="mt-8 text-2xl font-bold">Moderation</h2>
+<p>Check every claim using independently sourced practice contact details. Reject medical information and clinical testimonials. Apply the same standards to negative and positive reviews.</p>
+{["pending","approved"].map(status=><details open={status==="pending"}>
+ <summary>{status==="pending"?"Awaiting review":"Published and approved"} ({submissions.filter(s=>s.status===status).length})</summary>
+ {submissions.filter(s=>s.status===status).map(s=><form method="post">
+   <h3 class="font-bold">{s.kind} · {index.get(s.practiceId)?.name ?? s.practiceId}</h3>
+   <p>{s.created.slice(0,10)} · {s.email} {s.ends && " · "+s.starts+" to "+s.ends}</p>
+   {Object.entries(s.data).map(([k,v])=><div><strong>{k}</strong> {v}</div>)}
+   <input type="hidden" name="id" value={s.id}/>
+   {status==="pending" ? <>
+     {s.kind==="sponsor" && <fieldset>
+       <legend>Activate after verifying the claim and receiving payment</legend>
+       <label>Starts (UTC) <input type="date" name="starts" required/></label>
+       <label>Ends (inclusive) <input type="date" name="ends" required/></label>
+       <label>Paid invoice reference <input name="invoice" maxlength="100" required/></label>
+       <label>Logo path from media library <input name="logo"/></label>
+       <label>Non-clinical practice description <textarea name="description" maxlength="500"></textarea></label>
+     </fieldset>}
+     <button name="action" value="approve">Approve</button>
+     <button name="action" value="reject" formnovalidate>Reject</button>
+   </> : <button name="action" value="remove">Remove approval</button>}
+ </form>)}
+</details>)}
+<script>
+ const lookup=document.querySelector<HTMLInputElement>("#lookup")!;
+ lookup.oninput=()=>document.querySelectorAll("li").forEach(el=>el.hidden=!el.textContent?.toLowerCase().includes(lookup.value.toLowerCase()));
+</script>
+</body></html>
+<style>
+ details,form{padding:1rem;margin:1rem 0;border:1px solid #cbd5e1;border-radius:.5rem;background:white;overflow-wrap:anywhere}
+ label,li,p{display:block;margin:.6rem 0}
+ input,textarea{border:1px solid slategray;padding:.4rem;border-radius:.25rem;max-width:100%}
+ button{padding:.5rem .9rem;margin:.75rem .5rem 0 0;background:#102b46;color:white;border-radius:.35rem;cursor:pointer}
+ summary{font-weight:bold;cursor:pointer} a{text-decoration:underline} li[hidden]{display:none}
+</style>

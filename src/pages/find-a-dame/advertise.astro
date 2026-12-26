@@ -1,0 +1,21 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { directory } from "../../directory/store";
+const {practices}=await directory();
+---
+<BaseLayout title="Promote an aviation medical practice | Aussie Pilot Guide" description="Enquire about clearly labelled sponsorship in the aviation medical directory.">
+  <article class="prose mx-auto px-5 py-12 dark:prose-invert">
+    <a href="/find-a-dame">Find a DAME</a>
+    <h1>Promote your practice</h1>
+    <p>All listings are free. Sponsored practices can appear in up to two labelled positions for relevant searches, with a highlighted marker, logo, description and aggregate engagement reporting.</p>
+    <p>Choose your practice below. We verify your authority through an independent practice contact, agree on the fee and dates, and issue an invoice. Placement begins after payment and expires automatically. Sponsors have no influence over reviews.</p>
+    <h2>Choose a location</h2>
+    <input id="filter-practice" type="search" aria-label="Filter practices" placeholder="Practice or town" class="w-full rounded-lg border p-3"/>
+    <ul id="sponsor-list">{practices.sort((a,b)=>a.name.localeCompare(b.name)).map(p=><li><a href={"/find-a-dame/practice/"+p.id+"?contribute=sponsor#contribute"}>{p.name} · {p.city} {p.country}</a></li>)}</ul>
+    <p>Missing a listing? <a href="/contact">Contact us</a>.</p>
+  </article>
+</BaseLayout>
+<script>
+ const input=document.querySelector<HTMLInputElement>("#filter-practice")!;
+ input.addEventListener("input",()=>document.querySelectorAll<HTMLElement>("#sponsor-list li").forEach(li=>li.hidden=!li.innerText.toLowerCase().includes(input.value.trim().toLowerCase())));
+</script>

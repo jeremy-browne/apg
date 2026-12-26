@@ -15,6 +15,7 @@ export const SITE_SETTINGS = {
 };
 
 export const header = [
+  { name: "Find a DAME", url: "/find-a-dame" },
   { name: "Training topics", url: "/#training" },
   {
     name: "Flight guides",
@@ -30,6 +31,7 @@ export const footer = [
   {
     title: "Content",
     links: [
+      { name: "Find a DAME", url: "/find-a-dame" },
       {
         name: "Flight guides",
         url: "/blog",

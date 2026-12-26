@@ -1,3 +1,4 @@
+import { maintainDirectory } from "./directory/scheduled";
 import handler from "@astrojs/cloudflare/entrypoints/server";
 import { runHealthChecks, sendHealthAlert, type Fetcher } from "./health";
 
@@ -33,6 +34,7 @@ export default {
 
   // Daily Cron Trigger (see "triggers" in wrangler.jsonc): email on failure.
   async scheduled(_controller: unknown, env: Env, ctx: Ctx) {
+    ctx.waitUntil(maintainDirectory(env, new Date()));
     const results = await runHealthChecks(appFetcher(env, ctx));
     const failed = results.filter((r) => !r.ok);
     console.log("[health]", failed.length ? `${failed.length} failing` : "all ok", JSON.stringify(results));

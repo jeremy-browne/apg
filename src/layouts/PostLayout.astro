@@ -2,6 +2,8 @@
 import { getEmDashCollection } from "emdash";
 import { PortableText } from "emdash/ui";
 import { getCollection } from "astro:content";
+import { published } from "../directory/db";
+import { withFinderLink } from "../directory/articleLinks";
 import { trainingStages } from "../utils/training";
 import { mediaUrl } from "../utils/media";
 import CostCalculator from "../components/content/CostCalculator.astro";
@@ -19,6 +21,7 @@ interface Props {
 
 const { entry } = Astro.props;
 const slug = entry.data.slug ?? entry.id;
+const content = entry.data.content && published() ? withFinderLink(slug, entry.data.content) : entry.data.content;
 
 const { entries: allPosts } = await getEmDashCollection("posts", {
     status: "published",
@@ -82,8 +85,8 @@ const nextPost = allPosts[postIndex - 1] ? { ...allPosts[postIndex - 1], meta: {
                     </nav>
                     <PostMeta {entry} />
                     <Prose>
-                        {entry.data.content && (
-                            <PortableText value={entry.data.content} components={{ type: { costCalculator: CostCalculator } }} />
+                        {content && (
+                            <PortableText value={content} components={{ type: { costCalculator: CostCalculator } }} />
                         )}
                     </Prose>
                 </div>

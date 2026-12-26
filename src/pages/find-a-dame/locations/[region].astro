@@ -1,0 +1,47 @@
+---
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import { rawPractices } from "../../../directory/db";
+import { regions, regionalPath } from "../../../directory/regions";
+import { labels, type Category } from "../../../directory/types";
+
+const region = regions(await rawPractices()).find(r => r.slug===Astro.params.region);
+if(!region) return Astro.rewrite("/404");
+const sites = region.practices.sort((a,b)=>a.city.localeCompare(b.city,"en-AU") || a.name.localeCompare(b.name,"en-AU"));
+const categories = (Object.keys(labels) as Category[]).map(type=>({
+    type, count:sites.filter(p=>p.categories.includes(type)).length,
+})).filter(c=>c.count);
+const url = (id:string)=>"/find-a-dame/practice/"+encodeURIComponent(id);
+const map = (types:Category[])=>"/find-a-dame?"+new URLSearchParams({location:region.slug,types:types.join(",")});
+const title = "Aviation medical services in " + region.title;
+const description = "Compare " + sites.length + " practice locations in " + region.title + ". Browse local services, directions and contact details for aviation medical appointments.";
+const schema = [
+    {"@type":"ItemList",itemListElement:sites.map((p,i)=>({"@type":"ListItem",position:i+1,url:new URL(url(p.id),Astro.site).href}))},
+    {"@type":"BreadcrumbList",itemListElement:["Home","Find a DAME",region.title].map((name,i)=>({
+        "@type":"ListItem",position:i+1,name,item:new URL(["/","/find-a-dame",regionalPath(region.slug)][i],Astro.site).href
+    }))},
+];
+---
+<BaseLayout title={title+" | Aussie Pilot Guide"} {description} {schema}>
+    <div class="mx-auto max-w-5xl px-5 py-10 text-[#102b46] dark:text-slate-100">
+        <nav aria-label="Breadcrumb" class="mb-6 text-sm"><a href="/" class="underline">Home</a> / <a href="/find-a-dame" class="underline">Find a DAME</a> / {region.title}</nav>
+        <h1 class="text-4xl font-bold tracking-tight sm:text-5xl">{title}</h1>
+        <p class="my-5 max-w-2xl leading-relaxed">{description} Coverage is partial. Confirm the service and fees with the practice before booking.</p>
+        <a href={map(categories.map(c=>c.type))} class="inline-flex rounded-lg bg-[#ffab56] px-5 py-3 font-semibold text-[#102b46] hover:bg-orange-200">Explore all {sites.length} locations in the finder</a>
+        <section class="my-10 rounded-xl bg-[#edf5fa] p-6 dark:bg-[#10283c]">
+            <h2 class="mb-3 text-2xl font-bold">Filter by service</h2>
+            <p class="mb-4 text-sm">A location may offer more than one service. Testing facilities may have no CASA examiner on site.</p>
+            <ul class="grid gap-x-8 gap-y-3 sm:grid-cols-2">
+                {categories.map(({type,count})=><li><a class="flex justify-between gap-4 text-sky-800 hover:underline dark:text-sky-200" href={map([type])}><span>{labels[type]}</span><strong>{count}</strong></a></li>)}
+            </ul>
+        </section>
+        <h2 class="mb-5 text-2xl font-bold">Practices in {region.title}</h2>
+        <ul class="divide-y divide-slate-300 dark:divide-slate-700">
+            {sites.map(p=><li class="py-5">
+                <h3 class="mb-1 text-lg font-semibold"><a class="text-sky-800 hover:underline dark:text-sky-200" href={url(p.id)}>{p.name}</a></h3>
+                <p>{[p.address,p.city,p.state,p.postcode].filter(Boolean).join(", ")}</p>
+                <p class="mt-2 text-sm text-slate-600 dark:text-slate-300">{p.categories.map(type=>labels[type]).join(" · ")}</p>
+            </li>)}
+        </ul>
+        <a href="/find-a-dame/about" class="underline">Sources and directory coverage</a>
+    </div>
+</BaseLayout>
