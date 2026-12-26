@@ -4,7 +4,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import {
-  collectPages, parseCsv, reviewedCsv, validateImport, missingAssignments,
+  collectPages, parseCsv, reviewedCsv, validateImport, missingAssignments, validPhone,
 } from "../src/directory/import.ts";
 
 const digest = value => createHash("sha256").update(JSON.stringify(value)).digest("hex");
@@ -79,6 +79,12 @@ export function publishable(current, decisions) {
     // null removes a dead source link. A missing field keeps the source value.
     if (d.website === null) delete p.website;
     else if (d.website) p.website = d.website;
+    // A missing field keeps the source value. A phone can be corrected, not blanked.
+    if (d.phone !== undefined) {
+      const phone = typeof d.phone === "string" ? d.phone.trim() : "";
+      if (!validPhone(phone)) throw Error("Invalid phone correction for " + id);
+      p.phone = phone;
+    }
     if (d.booking) p.booking = d.booking;
     if (!p.phone && !p.website && !p.booking) throw Error("Missing public contact for " + id);
     if (d.action === "map") {
