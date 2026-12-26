@@ -1,5 +1,7 @@
 # Weekly aviation medical directory review
 
+Copy the [weekly bot prompt](directory-bot-prompt.md) into the scheduled job. Give the bot a private writable working directory, read access to the approved baseline and no production credentials. The operator reviews proposals and controls publication.
+
 Use this process for the public finder. Schedule collection and preparation once a week. Keep publication separate so a newly listed staff clinic cannot appear automatically. The public [CASA search](https://www.casa.gov.au/search-centre/aviation-medical-contacts) is the source for services. The [import guide](directory-import.md) covers reuse, CSV fields and geocoding.
 
 ## Set up the runner

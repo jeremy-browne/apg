@@ -29,6 +29,10 @@
 		"crons": ["0 21 * * *"]
 	},
 	"vars": {
+		// The live finder uses the reviewed D1 snapshot. Weekly review is offline.
+		"DIRECTORY_PUBLIC": "1",
+		"DIRECTORY_CONTRIBUTIONS": "1",
+		"DIRECTORY_AUTO_IMPORT": "0",
 		// Resend audience confirmed newsletter subscribers are added to (not a secret)
 		"RESEND_AUDIENCE_ID": "428ddae1-bd26-4235-8948-201d866fc558"
 	},

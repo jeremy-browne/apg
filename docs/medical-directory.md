@@ -23,6 +23,8 @@ To reproduce the preview upload, set WORKERS_CI_BRANCH to the feature branch, ru
 
 ## Production setup
 
+The live configuration enables the finder and moderated contributions. Direct automatic import is disabled. Use the [weekly review process](directory-weekly.md) for future changes. The initial setup instructions below also apply to a new environment, where the directory flags should stay off until the database is ready.
+
 1. Confirm the selected Cloudflare account and D1 database before applying the two additive SQL migrations. Back up the database first. Review migration status with `npx wrangler d1 migrations list DB --remote` and apply the pending directory migrations with `npx wrangler d1 migrations apply DB --remote`. Existing CMS tables are not changed. Keep the directory flags unset during initial deployment.
 2. Sign in to EmDash as administrator and open /directory-admin. Follow [the import guide](directory-import.md). Confirm all reuse permissions and attribution, coverage and coordinates. Use Check file and retain an approved rollback copy before publishing the snapshot. Never publish fictional practices. Changes to IDs disconnect community records, so preserve IDs across imports. Check conflicts for merged sites.
 3. Review healthcare advertising, privacy, public moderation and sponsorship terms before launch. Verify PUBLIC_TURNSTILE_SITE_KEY at build time and TURNSTILE_SECRET_KEY and RESEND_API_KEY at runtime. Verify the domain and sender. Use isolated staging with its own CMS, D1, KV, site origin and test email recipient to check actual confirmation/delivery, expired links, removal and sponsorship approval. Never send a real enquiry as a test.
