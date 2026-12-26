@@ -316,6 +316,11 @@
   font-size: 0.82rem;
   font-weight: 650;
 }
+.testing-label {
+  background: var(--wash);
+  padding: 0.15rem 0.45rem;
+  border-radius: 0.25rem;
+}
 .paid {
   background: #ffcc88;
   color: #482600;
@@ -390,7 +395,9 @@
 }
 .source-note {
   margin-top: 1.2rem;
-  max-width: 80ch;
+}
+.import-date {
+  display: inline-block;
 }
 .source-note > a {
   display: inline-block;

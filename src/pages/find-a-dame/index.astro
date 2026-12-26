@@ -10,10 +10,10 @@ const { practices, checkedAt } = await directory();
 const countries = new Intl.DisplayNames("en-AU", {type: "region"});
 const countryName = (code:string) => /^[A-Z]{2}$/.test(code) ? countries.of(code) : code;
 const codes = [...new Set(practices.map(p => p.country))].sort();
-const types = Object.keys(labels) as Category[];
+const available = new Set(practices.flatMap(p => p.categories));
+const types = (Object.keys(labels) as Category[]).filter(t => available.has(t));
 const profile = (id:string) => "/find-a-dame/practice/" + encodeURIComponent(id);
 const items = practices.slice().sort((a,b) => a.name.localeCompare(b.name, "en-AU"));
-const missing = types.filter(t => !items.some(p => p.categories.includes(t)));
 const schema = items.length ? [{ "@type": "ItemList", itemListElement: items.map((item, i) => ({
     "@type": "ListItem", position: i + 1, url: new URL(profile(item.id), Astro.site).href
 })) }] : [];
@@ -44,7 +44,7 @@ const schema = items.length ? [{ "@type": "ItemList", itemListElement: items.map
             </div>
             <div id="origin-note" role="status"></div>
             <div class="filter-row">
-                {(["DAME","DAME2","DAO"] as const).map(t =>
+                {(["DAME","DAME2","DAO"] as const).filter(t => available.has(t)).map(t =>
                     <label class="type-option" title={labels[t]}>
                         <input type="checkbox" name="type" value={t} checked={t !== "DAO"} />{t}
                     </label>
@@ -90,7 +90,8 @@ const schema = items.length ? [{ "@type": "ItemList", itemListElement: items.map
                         <article data-practice={p.id} data-directory-event="impression">
                             <div class="result-meta">
                                 <strong class="paid" hidden>Sponsored</strong>
-                                <span>{p.categories.join(" · ")}</span>
+                                {p.categories.some(t => t !== "OPTEC") && <span>{p.categories.filter(t => t !== "OPTEC").join(" · ")}</span>}
+                                {p.categories.includes("OPTEC") && <span class="testing-label">{labels.OPTEC}{p.categories.length === 1 && " only"}</span>}
                                 <span class="km"></span>
                             </div>
                             <h3><a href={profile(p.id)} data-directory-event="profile" data-practice={p.id}>{p.name}</a></h3>
@@ -115,11 +116,10 @@ const schema = items.length ? [{ "@type": "ItemList", itemListElement: items.map
             </div>
         </div>
         <div class="source-note" id="coverage">
-            <p>Practices without a map pin still appear in the list unless you filter by distance or map area. Some testing facilities are not CASA-accredited examiners.
-                {checkedAt && <> Last imported {new Date(checkedAt).toLocaleDateString("en-AU",{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"})}.</>}
+            <p>Distance and map area filters hide practices without a map pin.</p>
+            <p>Adapted from the <a href="https://www.casa.gov.au/licences-and-certificates/aviation-medicals/get-your-medical-certificate/medical-and-eye-examiners">Civil Aviation Safety Authority directory</a> under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+                {checkedAt && <>{" "}<span class="import-date">Last imported {new Date(checkedAt).toLocaleDateString("en-AU",{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"})}.</span></>}
             </p>
-            {missing.length > 0 && <p>Currently unavailable here: {missing.map(t => labels[t]).join(", ")}.</p>}
-            <p>Adapted from the <a href="https://www.casa.gov.au/licences-and-certificates/aviation-medicals/get-your-medical-certificate/medical-and-eye-examiners">Civil Aviation Safety Authority directory</a> under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. We group examiners by practice and add map pins.</p>
             <a href="/find-a-dame/advertise">Promote your practice</a>
         </div>
         <script id="finder-data" type="application/json" is:inline set:html={JSON.stringify(items).replace(/</g, "\\u003c")} />

@@ -39,9 +39,11 @@ const scores = [["Booking","booking"],["Wait time","wait"],["Accessibility","acc
         <p class="mt-4 text-lg">{address}</p>
         {info.description && <p class="mt-4">{info.description}</p>}
         <h2>Services and examiners</h2>
-        {p.categories.map(c=><p class="mb-2">{labels[c]} ({c})</p>)}
+        {p.categories.map(c=> c === "OPTEC"
+          ? <p class="mb-2"><strong>{labels[c]}{p.categories.length === 1 && " only"}</strong></p>
+          : <p class="mb-2">{labels[c]} ({c})</p>)}
         {p.examiners.map(e=><p class="mt-3"><b>{e.displayName || e.name}</b>{e.casaId && <> ({e.casaId})</>} · {e.categories.join(", ")}</p>)}
-        {p.categories.includes("OPTEC") && <p>Optec testing alone does not indicate CASA accreditation.</p>}
+        {p.categories.includes("OPTEC") && <p>An Optec 900 listing confirms a testing contact. It does not establish CASA examiner accreditation.</p>}
       </div>
       <aside class="flex flex-col items-start gap-4 self-start rounded-xl bg-[#edf5fa] p-6 dark:bg-slate-800">
         <strong>Plan your visit</strong>

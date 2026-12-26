@@ -1,6 +1,7 @@
 import { regions, states } from "../../directory/regions";
 import type { Practice, Category } from "../../directory/types";
 import { findPractices, normalise, point, type Location, type Point, type Area } from "./search";
+import { mapStyle, syncMapTheme } from "./mapTheme";
 import type { Map as MapView, GeoJSONSource } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
@@ -68,7 +69,7 @@ function fit() {
   }
   get("area").hidden = true;
 }
-function updateMap() {
+function updateMap(refit = true) {
   const source = map?.getSource<GeoJSONSource>("practices");
   if (!source) return;
   source.setData({
@@ -86,7 +87,7 @@ function updateMap() {
         : [];
     }),
   });
-  fit();
+  if (refit) fit();
 }
 function selectCard(id: string, focusNext = false) {
   const card = byId.get(id);
@@ -169,7 +170,7 @@ function render() {
   const url = location.pathname + (params.size ? "?" + params : "");
   if (location.pathname + location.search !== url) history.replaceState(history.state, "", url);
   const extra =
-    (allTypes ? 0 : types.slice(3).filter((t) => t.checked).length) +
+    (allTypes ? 0 : types.filter(t => t.checked && t.closest("#extras")).length) +
     [country.value, fees.checked].filter(Boolean).length;
   get("toggle-types").textContent = allTypes ? "Clear all types" : "Select all types";
   get("view-all").hidden = !records.length || (allTypes && results.length === records.length);
@@ -270,7 +271,11 @@ form.addEventListener(
 near.addEventListener("click", () => {
   opening = undefined;
 });
-if (params.has("types")) types.forEach((c) => (c.checked = params.get("types") === "all" || params.get("types")!.split(",").includes(c.value)));
+const requestedTypes = params.get("types")?.split(",");
+// Old links may refer to a category absent from the current import.
+if (requestedTypes && (requestedTypes[0] === "" || requestedTypes.includes("all") || types.some(c => requestedTypes.includes(c.value)))) {
+  types.forEach(c => (c.checked = requestedTypes.includes("all") || requestedTypes.includes(c.value)));
+}
 country.value = params.get("country") ?? "";
 updateRegions();
 region.value = params.get("state") ?? "";
@@ -394,16 +399,16 @@ async function loadMap() {
   mapFrame.hidden = false;
   const ml = await import("maplibre-gl");
   ml.setWorkerUrl(workerUrl);
-  const dark = document.documentElement.classList.contains("dark");
   const m = new ml.Map({
     container: "finder-map",
-    style: "https://tiles.openfreemap.org/styles/" + (dark ? "dark" : "positron"),
+    style: mapStyle(),
     center: [133, -27],
     zoom: 3,
     renderWorldCopies: false,
     cooperativeGestures: true,
   });
   map = m;
+  syncMapTheme(m);
   m.addControl(new ml.NavigationControl({ showCompass: false }));
   mobile.addEventListener("change", () => {
     m.resize();
@@ -415,7 +420,9 @@ async function loadMap() {
   };
   const timer = window.setTimeout(mapIssue, 15000);
   m.on("error", mapIssue);
-  m.on("load", () => {
+  // MapLibre discards custom layers on a style change. Restore the current
+  // results without moving the camera or registering click handlers again.
+  m.on("style.load", () => {
     window.clearTimeout(timer);
     get("map-status").hidden = true;
     m.addSource("practices", {
@@ -449,6 +456,9 @@ async function loadMap() {
       },
       paint: { "text-color": "#fff" },
     });
+    updateMap(false);
+  });
+  m.on("load", () => {
     m.on("click", "sites", async (event) => {
       const f = event.features?.[0];
       if (!f || f.geometry.type !== "Point") return;
@@ -482,7 +492,7 @@ async function loadMap() {
         selectCard(record.id);
       };
     }
-    updateMap();
+    fit();
     if (opening) byId.get(opening.id)?.querySelector<HTMLButtonElement>(".locate")?.click();
   });
 }
