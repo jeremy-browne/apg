@@ -383,6 +383,11 @@
   float: right;
   padding: 1rem;
 }
+#selected .next-at-pin {
+  float: none;
+  display: block;
+  padding-right: 0;
+}
 .source-note {
   margin-top: 1.2rem;
   max-width: 80ch;

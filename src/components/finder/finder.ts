@@ -88,7 +88,7 @@ function updateMap() {
   });
   fit();
 }
-function selectCard(id: string) {
+function selectCard(id: string, focusNext = false) {
   const card = byId.get(id);
   if (!card || card.hidden) return;
   pane.querySelector("article.selected")?.classList.remove("selected");
@@ -103,6 +103,23 @@ function selectCard(id: string) {
   close.onclick = clearCard;
   panel.replaceChildren(close, copy);
   panel.hidden = false;
+  panel.scrollTop = 0;
+  // At street level MapLibre splits clusters, but identical points still overlap.
+  const site = results.find(({ practice }) => practice.id === id)?.practice;
+  if (!site || !point(site)) return;
+  const shared = results.filter(({ practice }) =>
+    practice.lat === site.lat && practice.lng === site.lng
+  );
+  if (shared.length > 1) {
+    const index = shared.findIndex(({ practice }) => practice.id === id);
+    const next = document.createElement("button");
+    next.type = "button";
+    next.className = "plain next-at-pin";
+    next.textContent = `Next listing at this pin (${index + 1} of ${shared.length})`;
+    next.onclick = () => selectCard(shared[(index + 1) % shared.length].practice.id, true);
+    panel.insertBefore(next, copy);
+    if (focusNext) next.focus({ preventScroll: true });
+  }
 }
 function clearCard() {
   panel.hidden = true;
