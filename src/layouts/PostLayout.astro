@@ -1,11 +1,11 @@
 ---
-import { getEmDashCollection } from "emdash";
 import { PortableText } from "emdash/ui";
 import { getCollection } from "astro:content";
 import { published } from "../directory/db";
 import { withFinderLink } from "../directory/articleLinks";
 import { trainingStages } from "../utils/training";
 import { mediaUrl } from "../utils/media";
+import { postCards } from "../utils/postCards";
 import CostCalculator from "../components/content/CostCalculator.astro";
 import PostMeta from "../components/content/PostMeta.astro";
 import PostNavigation from "../components/content/PostNavigation.astro";
@@ -23,10 +23,7 @@ const { entry } = Astro.props;
 const slug = entry.data.slug ?? entry.id;
 const content = entry.data.content && published() ? withFinderLink(slug, entry.data.content) : entry.data.content;
 
-const { entries: allPosts } = await getEmDashCollection("posts", {
-    status: "published",
-    orderBy: { published_at: "desc" },
-});
+const allPosts = await postCards(Astro.request);
 const profiles = new Set((await getCollection("authors")).map(a => a.id));
 const image = mediaUrl(entry.data.featured_image);
 const absolute = (path: string) => new URL(path, Astro.site).href;

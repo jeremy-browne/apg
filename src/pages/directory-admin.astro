@@ -2,6 +2,7 @@
 import {db, demo} from "../directory/db";
 import {readSnapshot,publish} from "../directory/storage";
 import {parseCsv,validateImport,reviewedHeader} from "../directory/import";
+import {refreshDirectory} from "../directory/refresh";
 import {adminData,moderate} from "../directory/community";
 import {labels} from "../directory/types";
 import "../styles/global.css";
@@ -39,7 +40,7 @@ if (Astro.request.method==="POST") {
         logo:field("logo"), description:field("description")
       });
     } else throw Error("Unknown action");
-    if (action!=="inspect") return Astro.redirect("/directory-admin?updated=1",303);
+    if (action!=="inspect") return Astro.redirect("/directory-admin?updated="+(await refreshDirectory() ? "1" : "later"),303);
   } catch (e) { error=e instanceof Error?e.message:"Request failed."; Astro.response.status=400; }
 }
 const {submissions,stats}=await adminData(connection);
@@ -54,7 +55,7 @@ const pending=submissions.filter(s=>s.status==="pending").length;
 <h1 class="mt-6 text-3xl font-bold">Aviation medical directory</h1>
 <p>{practices.length} practices · {practices.filter(p=>p.lat===null).length} without map positions · {pending} pending</p>
 {demo && <b>Temporary development database</b>}
-{Astro.url.searchParams.has("updated") && <p role="status">Changes saved.</p>}
+{Astro.url.searchParams.has("updated") && <p role="status">Changes saved.{Astro.url.searchParams.get("updated")==="later" && " Public pages could not be refreshed and may show the old details for a few hours."}</p>}
 {report && <p role="status">{report}</p>}
 {error && <p role="alert" class="text-red-800">{error}</p>}
 <details>

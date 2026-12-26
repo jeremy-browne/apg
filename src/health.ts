@@ -1,6 +1,6 @@
 // Production smoke test, run inside the Worker.
 //
-// Each check calls the site's own request handler directly (no network hop),
+// Each check calls the site's own entrypoint directly (no network hop),
 // so Cloudflare bot protection can't block it the way it blocks GitHub-hosted
 // runners. Used by:
 //   - GET /api/health  -> JSON results, no side effects
@@ -105,7 +105,11 @@ export async function runHealthChecks(fetcher: Fetcher, directoryEnabled = false
     // Read-only branch demos have no form secrets and are not indexed.
     if (preview && check.productionOnly) continue;
     try {
-      const failure = await check.expect(await fetcher(check.request()));
+      const response = await fetcher(check.request());
+      // Cloudflare serves the last good copy when a page fails to refresh. Visitors are fine, but we need to know.
+      const failure = response.headers.get("Cf-Cache-Status") === "STALE"
+        ? "page fails to refresh, serving a saved copy"
+        : await check.expect(response);
       results.push({ name: check.name, ok: failure === null, detail: failure ?? "ok" });
     } catch (err) {
       results.push({ name: check.name, ok: false, detail: `threw: ${String(err)}` });

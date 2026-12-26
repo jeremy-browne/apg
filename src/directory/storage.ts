@@ -2,16 +2,33 @@ import type { D1Database } from "@cloudflare/workers-types";
 import type { Practice } from "./types.ts";
 
 export async function readSnapshot(db: D1Database) {
-  const { results } = await db
+  // One string for the whole list takes far less Worker CPU than a row per practice.
+  // D1 allows 2 MB per string. 795 practices use about 0.3 MB.
+  const row = await db
     .prepare(
-      `SELECT record, checked_at FROM directory_live l
-    JOIN directory_imports i ON i.id=l.snapshot JOIN directory_practices p ON p.snapshot=l.snapshot
-    ORDER BY p.id`,
+      `SELECT (SELECT checked_at FROM directory_imports WHERE id=(SELECT snapshot FROM directory_live)) checked_at,
+      '[' || group_concat(record) || ']' records FROM (SELECT p.record FROM directory_live l
+      JOIN directory_practices p ON p.snapshot=l.snapshot ORDER BY p.id)`,
     )
-    .all<{ record: string; checked_at: string }>();
+    .first<{ checked_at: string | null; records: string | null }>();
   return {
-    practices: results.map((row) => JSON.parse(row.record) as Practice),
-    checkedAt: results[0]?.checked_at ?? null,
+    practices: JSON.parse(row?.records ?? "[]") as Practice[],
+    checkedAt: row?.checked_at ?? null,
+  };
+}
+
+// A practice page needs one listing, found by primary key, not all of them.
+export async function readPractice(db: D1Database, id: string) {
+  const row = await db
+    .prepare(
+      `SELECT record, checked_at FROM directory_live l JOIN directory_imports i ON i.id=l.snapshot
+    JOIN directory_practices p ON p.snapshot=l.snapshot AND p.id=?`,
+    )
+    .bind(id)
+    .first<{ record: string; checked_at: string }>();
+  return {
+    practices: row ? [JSON.parse(row.record) as Practice] : [],
+    checkedAt: row?.checked_at ?? null,
   };
 }
 

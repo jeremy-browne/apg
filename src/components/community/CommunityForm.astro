@@ -3,9 +3,7 @@ import TurnstileWidget from "../integrations/turnstile/TurnstileWidget.astro";
 import { contributions, endpoints, services, type Kind } from "../../directory/communityFields";
 import { enabled, demo } from "../../directory/db";
 interface Props { slug: string; initial?: Kind }
-const {slug,initial="review"} = Astro.props;
-const requested = Astro.url.searchParams.get("contribute") ?? initial;
-const selected = Object.hasOwn(contributions,requested) ? requested as Kind : "review";
+const {slug,initial:selected="review"} = Astro.props;
 const active = enabled();
 ---
 <section id="contribute" class="my-10 scroll-mt-24 rounded-xl bg-sky-50 p-5 sm:p-8 dark:bg-slate-800">
@@ -78,6 +76,9 @@ const active = enabled();
       form.action=select.selectedOptions[0].dataset.endpoint!;
       status.textContent="";
     }
+    // ?contribute= is read here so every visitor can share one saved copy of the page.
+    const requested = new URLSearchParams(location.search).get("contribute");
+    if ([...select.options].some(o=>o.value===requested)) select.value=requested!;
     update();
     select.addEventListener("change",update);
     form.addEventListener("submit",async ev=>{

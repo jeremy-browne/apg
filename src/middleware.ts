@@ -1,5 +1,6 @@
 import { demo, published } from "./directory/db";
 import { defineMiddleware } from "astro:middleware";
+import { cacheRule, isPersonal } from "./utils/pageCache.ts";
 
 // Ported from the old Netlify public/_headers. On Cloudflare Workers, _headers
 // only applies to static assets served by the ASSETS binding, not to SSR HTML —
@@ -72,6 +73,10 @@ export const onRequest = defineMiddleware(async (context, next) => {
   if (__DIRECTORY_PREVIEW__ || (demo && finder) || path.startsWith("/directory-admin") || path.startsWith("/api/directory-")) {
     response.headers.set("X-Robots-Tag", "noindex, nofollow");
     response.headers.set("Cache-Control", "private, no-store");
+  }
+  const rule = cacheRule(path);
+  if (rule && response.status === 200 && context.request.method === "GET" && !isPersonal(context.request) && !__DIRECTORY_PREVIEW__) {
+    context.cache.set(rule);
   }
   return response;
 });

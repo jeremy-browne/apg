@@ -2,6 +2,7 @@ import type { APIRoute } from "astro";
 import type { D1Database } from "@cloudflare/workers-types";
 import { db, enabled } from "./db";
 import { readEnv } from "../utils/env";
+import { refreshDirectory } from "./refresh";
 import { contributions, parseSubmission, type Kind } from "./communityFields";
 import { confirmSubmission } from "./community";
 import { ALERT_TO } from "../health";
@@ -173,6 +174,7 @@ export const confirm: APIRoute = async ({ request, url, site }) => {
   const row = await confirmSubmission(database, await hash(key));
   if (!row) return json("This link is invalid, expired or already used.", 400);
   if (row.kind === "remove") {
+    await refreshDirectory();
     return json(
       "Any review linked to your email for this practice has been removed.",
       200,

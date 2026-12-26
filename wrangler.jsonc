@@ -19,6 +19,13 @@
 		]
 	},
 	"compatibility_date": "2026-02-24",
+	// Workers Cache (free) serves saved pages without running the site code.
+	// The default entrypoint is a small router, so it always runs. See src/worker.ts.
+	"cache": { "enabled": true },
+	"exports": {
+		"default": { "type": "worker", "cache": { "enabled": false } },
+		"Site": { "type": "worker", "cache": { "enabled": true } }
+	},
 	// Workers Logs: request logs + console output, visible under the Worker's Observability tab.
 	"observability": {
 		"enabled": true,
